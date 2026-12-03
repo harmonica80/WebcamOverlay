@@ -104,7 +104,7 @@ npm.cmd run build:portable
 
 注意：特效與 AR 只在本次執行有效，不寫入 `settings.json`。測試版 EXE 由 Claude 的 Linux 環境建置，未含 selfie multiclass 模型（品質模式改用一般人像模型）。
 
-## 七、v0.3.4 測試版：點一下立即套用、特效與 AR 小視窗（2026-12-03，分支 `feature/effects-ar`）
+## 七、v0.3.4：點一下立即套用、特效與 AR 小視窗（2026-12-03，分支 `feature/effects-ar`）
 
 設計稿：使用者確認的模擬圖（4A、4B、5A、5B）。行為改變重點：**main 是唯一的狀態來源**，設定視窗與小視窗只送「切換某一項」，main 把每個攝影機視窗該顯示的清單（含剩餘毫秒，-1 為永久）整包送出，攝影機視窗自行對照淡入淡出。
 
@@ -128,3 +128,5 @@ npm.cmd run build:portable
 第三次調整（同日）：「畫面與背景」預設目標改為攝影機 1（`settings.js` 的 `appearanceTarget` 初始與重設後為 `'0'`，`settings.html` 預設按鈕與說明文字同步修改）；「節慶與活動裝飾」預設目標也改為攝影機 1（`decoration-settings.js` 的 `target` 初始為 `'0'`）。
 
 第四次調整（同日）：新增 `src/hover.css`，在 `settings.html`、`quick-position.html`、`effects-panel.html` 最後載入，統一所有按鈕的 hover／focus 樣式。原因：`settings.css` 的 `button:hover{background:#edf4ff}` 也套用到藍色按鈕（`.primary`、`.active`），造成白字配淺底看不清。之後新增按鈕時，藍色按鈕請沿用 `.primary` 或 `.active` 類別，就會自動有正確的滑過樣式。
+
+**v0.3.4 已於 2026-12-03 發佈為正式版**（PR #17 合併到 main，由 `release.yml` 自動建置與發佈）；v0.3.3 沒有單獨發佈，內容包含在 v0.3.4。
