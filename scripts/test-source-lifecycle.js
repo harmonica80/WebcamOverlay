@@ -26,7 +26,8 @@ function setup() {
     window: { desktop: {
       onSourceChanged: fn => events.source = fn,
       onVisibilityChanged: fn => events.visible = fn,
-      onOptionsChanged: fn => events.options = fn, getState: () => new Promise(() => {})
+      onOptionsChanged: fn => events.options = fn, getState: () => new Promise(() => {}),
+      onEffectsCommand: fn => events.effects = fn
     } },
     clearTimeout: id => { if (timers[id]) timers[id].cancelled = true; },
     setTimeout: fn => { timers.push({ fn }); return timers.length - 1; },
@@ -43,6 +44,11 @@ function setup() {
     async close(){this.closed=true;}
   };
   sandbox.window.Matting = { RVMMatting: engine('rvm'), PPMatting: engine('pp'), TasksSegmenter: engine('tasks') };
+  // Effects and AR layers: record commands only.
+  sandbox.layerCalls = [];
+  const layer = kind => class { constructor() { this.kind = kind; } apply(...args) { sandbox.layerCalls.push([kind, 'apply', ...args]); } stop() { sandbox.layerCalls.push([kind, 'stop']); } filterFor() { return ''; } };
+  sandbox.CameraEffects = { EffectsLayer: layer('effects') };
+  sandbox.CameraAR = { ARLayer: layer('ar') };
   sandbox.document.createElement = () => ({ width: 0, height: 0, getContext: () => ({ drawImage() {} }) });
   vm.runInNewContext(code, sandbox);
   const select = id => events.source({ deviceId: id, name: id });
@@ -172,4 +178,18 @@ test('image adjustments apply to video and segmented canvas without changing fra
  }
  h.events.options({video:{background:'original'}});
  assert.equal(h.elements.video.style.filter,'brightness(100%) contrast(100%) saturate(100%) hue-rotate(0deg)');
+});
+
+test('effect and AR commands reach their layers only while the camera window is shown',async()=>{
+  const h=setup();h.requests[0].resolve(camera());await flush();
+  h.events.effects({kind:'effects',action:'apply',effects:['rain'],duration:5});
+  h.events.effects({kind:'ar',action:'apply',ar:{head:'party'},duration:0});
+  h.events.effects({kind:'ar',action:'stop'});
+  assert.deepEqual(JSON.parse(JSON.stringify(h.sandbox.layerCalls)),[['effects','apply',['rain'],5],['ar','apply',{head:'party'},0],['ar','stop']]);
+  h.sandbox.layerCalls.length=0;
+  h.events.visible(false);
+  assert.deepEqual(JSON.parse(JSON.stringify(h.sandbox.layerCalls)),[['effects','stop'],['ar','stop']]);
+  h.sandbox.layerCalls.length=0;
+  h.events.effects({kind:'effects',action:'apply',effects:['snow'],duration:5});
+  assert.equal(h.sandbox.layerCalls.length,0);
 });

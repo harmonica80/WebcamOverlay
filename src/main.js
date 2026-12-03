@@ -40,7 +40,7 @@ const defaults = {
   sourceOptions: [],
   decorations: [{ enabled: false }, { enabled: false }],
   quickPanel: { bounds: { width: QUICK_PANEL_WIDTH, height: QUICK_PANEL_SINGLE_HEIGHT }, alwaysOnTop: true, mode: 'single', sourceIndex: 0, collapsed: false },
-  hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S' }
+  hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S', effects: 'Ctrl+Alt+E' }
 };
 
 let cachedConfigPath;
@@ -448,6 +448,54 @@ const isQuickPanel = event => !!quickPositionWindow && !quickPositionWindow.isDe
 const isOverlay = event => overlays.some(w => w && !w.isDestroyed() && w.webContents === event.sender);
 const isControlWindow = event => isSettings(event) || isQuickPanel(event);
 
+// Camera effects / AR: the settings window sends a command, main forwards it to the
+// visible camera windows showing the chosen source(s). Nothing is saved to settings.
+const effectsState = { effects: { until: 0, last: null }, ar: { until: 0, last: null } };
+const EFFECT_IDS = ['bw', 'film', 'storm', 'crow', 'rain', 'snow'];
+function sanitizeEffectsCommand(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const kind = raw.kind === 'ar' ? 'ar' : raw.kind === 'effects' ? 'effects' : null;
+  if (!kind) return null;
+  const action = raw.action === 'apply' ? 'apply' : 'stop';
+  const target = ['1', '2', 'both'].includes(raw.target) ? raw.target : 'both';
+  const duration = Math.max(0, Math.min(600, Number(raw.duration) || 0));
+  const command = { kind, action, target, duration };
+  if (kind === 'effects') command.effects = Array.isArray(raw.effects) ? raw.effects.filter(id => EFFECT_IDS.includes(id)).slice(0, EFFECT_IDS.length) : [];
+  else {
+    const ar = raw.ar && typeof raw.ar === 'object' ? raw.ar : {};
+    const text = value => (typeof value === 'string' ? value.slice(0, 20) : '');
+    command.ar = { head: text(ar.head), face: text(ar.face), body: text(ar.body), bigHead: !!ar.bigHead, size: Number(ar.size) || 100, offset: Number(ar.offset) || 0, bigScale: Number(ar.bigScale) || 1.6 };
+  }
+  return command;
+}
+function visibleOverlayIndexes() { return displayMode === 2 ? [0, 1] : displayMode === 1 ? [0] : []; }
+function dispatchEffects(command) {
+  const slots = command.target === 'both' ? [0, 1] : [Number(command.target) - 1];
+  let sent = 0;
+  visibleOverlayIndexes().forEach(index => {
+    const win = overlays[index];
+    if (win && !win.isDestroyed() && (command.action === 'stop' || slots.includes(sourceForOverlay(index)))) { win.webContents.send('effects-command', command); sent++; }
+  });
+  if (command.action === 'apply' && !sent) return sendEffectsState({ kind: command.kind, text: '所選的攝影機目前沒有顯示，請確認「顯示狀態」與攝影機選擇。' });
+  const state = effectsState[command.kind];
+  if (command.action === 'apply') { state.last = command; state.until = command.duration > 0 ? Date.now() + command.duration * 1000 : Infinity; }
+  else state.until = 0;
+  sendEffectsState();
+}
+function sendEffectsState(notice) {
+  const remaining = until => (until === Infinity ? -1 : Math.max(0, until - Date.now()));
+  if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.webContents.send('effects-state', {
+    effects: { remaining: remaining(effectsState.effects.until), last: effectsState.effects.last },
+    ar: { remaining: remaining(effectsState.ar.until), last: effectsState.ar.last },
+    notice
+  });
+}
+function toggleEffects() {
+  const state = effectsState.effects;
+  if (Date.now() < state.until) dispatchEffects({ kind: 'effects', action: 'stop', target: 'both', duration: 0 });
+  else if (state.last) dispatchEffects({ ...state.last, action: 'apply' });
+}
+
 function sourceForOverlay(index) {
   if (displayMode === 1) return activeSingleSource;
   return index;
@@ -625,6 +673,7 @@ function registerHotkeys() {
   bind('one', () => setMode(1));
   bind('two', () => setMode(2));
   bind('swap', swapSources);
+  bind('effects', toggleEffects);
   return results;
 }
 
@@ -844,6 +893,12 @@ ipcMain.handle('set-remember-settings', (event, enabled) => {
 });
 ipcMain.handle('reset-settings', event => isSettings(event) ? resetSettingsToDefaults() : { ok: false });
 ipcMain.on('overlay-click', event => { if (isOverlay(event)) swapSources(); });
+ipcMain.on('effects-command', (event, raw) => {
+  if (!isControlWindow(event)) return;
+  const command = sanitizeEffectsCommand(raw);
+  if (command) dispatchEffects(command);
+});
+ipcMain.handle('get-effects-state', event => { if (isSettings(event)) sendEffectsState(); return true; });
 ipcMain.on('drag-start', (event, { index }) => {
   const win = overlays[index]; if (!win || win.isDestroyed() || win.webContents !== event.sender) return;
   const [x, y] = win.getPosition();

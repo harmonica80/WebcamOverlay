@@ -85,3 +85,21 @@ npm.cmd run build:portable
 - multiclass 模型尚未在實機上測試；v0.3.2 的 RVM 修正是在 SwiftShader 模擬 WebGPU 上驗證（與 CPU 結果一致），RTX 3060／Intel Iris Xe 的實際畫面與速度仍需確認。
 - `verify-matting-electron.js` 偶爾卡在「正在連接 fixture」，是測試用合成攝影機的問題，重跑即可。
 - RVM 推論太慢時會自動把輸入長邊從 960 降到 640（`adapt()`）。
+
+## 六、v0.3.3 測試版：特效與 AR（2026-12-03，分支 `feature/effects-ar`）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/effects.js`（新增） | `EffectsLayer`：在攝影機畫面上方的透明 canvas 繪製雨、雪、閃電、烏鴉、舊電影刮痕；黑白與舊電影的調色用 CSS filter（`filterFor()`），因此任何背景模式都適用。含淡入淡出與到期自動停止 |
+| `src/ar.js`（新增） | `FaceTracker`（YuNet，ONNX Runtime 的 WASM/CPU 執行，避免與 RVM 搶 GPU；每 80 ms 偵測一次並平滑）與 `ARLayer`（物件依眼睛連線角度旋轉；大頭公仔把頭部區域以下巴為基準放大，邊緣用橢圓漸層融合；去背時改用去背後的畫面） |
+| `src/vendor/yunet/` | YuNet 模型（輸入輸出改為可變尺寸，權重未改）與 MIT 授權 |
+| `src/matte-engines.js` | 新增 `configureOrt()`、`exclusive()`：同一視窗的 ONNX Runtime 呼叫排隊執行（WebGPU 版以 asyncify 執行 WASM，兩個 session 同時 run 可能衝突） |
+| `src/overlay.html` / `overlay.js` / `overlay.css` | 新增 `arLayer`、`effectsLayer` 兩層 canvas；鏡像與影像調整同時套用到這兩層；接收 `effects-command`；隱藏時停止 |
+| `src/main.js` | `sanitizeEffectsCommand`、`dispatchEffects`（只送到目前顯示所選攝影機的視窗；沒有視窗時回報提示）、`toggleEffects`（快速鍵 `effects`，預設 Ctrl+Alt+E）、`effects-state` 回報剩餘時間給設定視窗 |
+| `src/preload.js` | `sendEffectsCommand`、`getEffectsState`、`onEffectsCommand`、`onEffectsState` |
+| `src/settings.html` / `settings-extra.css` | 來源區塊改為三步驟版面；新增「攝影機特效」「AR 效果」區塊；快速鍵新增「套用／停止特效」 |
+| `src/effects-settings.js`（新增） | 兩個新區塊的選擇、套用、停止與倒數顯示 |
+| `scripts/verify-effects-electron.js`（新增） | 以照片當攝影機，實際套用每種特效與 AR 組合並截圖到 `release/effects-qa`；`--matte` 另測去背＋大頭 |
+| `scripts/test-*.js` | 新增特效指令路由、清理、快速鍵與視窗隱藏時停止的測試（共 45 項） |
+
+注意：特效與 AR 只在本次執行有效，不寫入 `settings.json`。測試版 EXE 由 Claude 的 Linux 環境建置，未含 selfie multiclass 模型（品質模式改用一般人像模型）。
