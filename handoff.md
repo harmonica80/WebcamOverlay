@@ -103,3 +103,22 @@ npm.cmd run build:portable
 | `scripts/test-*.js` | 新增特效指令路由、清理、快速鍵與視窗隱藏時停止的測試（共 45 項） |
 
 注意：特效與 AR 只在本次執行有效，不寫入 `settings.json`。測試版 EXE 由 Claude 的 Linux 環境建置，未含 selfie multiclass 模型（品質模式改用一般人像模型）。
+
+## 七、v0.3.4 測試版：點一下立即套用、特效與 AR 小視窗（2026-12-03，分支 `feature/effects-ar`）
+
+設計稿：使用者確認的模擬圖（4A、4B、5A、5B）。行為改變重點：**main 是唯一的狀態來源**，設定視窗與小視窗只送「切換某一項」，main 把每個攝影機視窗該顯示的清單（含剩餘毫秒，-1 為永久）整包送出，攝影機視窗自行對照淡入淡出。
+
+| 檔案 | 內容 |
+|---|---|
+| `src/main.js` | 移除 `sanitizeEffectsCommand`／`dispatchEffects`／`toggleEffects`／`effectsState`。新增 `fxActive`（`kind:id` → 目標攝影機、到期時間、計時器）、`toggleFx`（AR 同部位互斥、綜藝可疊加；倒數最長 4 秒）、`stopFx`、`setFxParams`、`fxPayloadFor(index)`、`broadcastFx`（送 `fx-apply` 給攝影機視窗、`fx-state` 給設定與小視窗；`refreshOverlays` 後也會重送）。新增小視窗 `createEffectsPanelWindow`／`hideEffectsPanelWindow`／`toggleEffectsPanel`／`setEffectsPanelCollapsed`，設定存在 `config.effectsPanel`（位置、置頂、折疊、頁籤、攝影機、時間）。快速鍵 `effects` 改為開關小視窗；系統匣新增「特效與 AR」。IPC：`fx-toggle`、`fx-stop`、`fx-params`、`get-fx-state`（攝影機視窗取自己的清單，控制視窗取全部狀態）、`open-effects-panel` 等 |
+| `src/preload.js` | 舊的 `sendEffectsCommand` 等改為 `toggleFx`、`stopFx`、`setFxParams`、`getFxState`、`onFxState`、`onFxApply` 與小視窗用的 API |
+| `src/effects.js` | 改寫為 `set(list)`：每個特效各自計時與淡入淡出；新增 19 種特效。顏色類用 CSS filter（熱感應用 `overlay.html` 內的 SVG 濾鏡 `#fxThermal`），畫面震動用 `transformFor()`，像素馬賽克讀取目前顯示的畫面（攝影機或去背後畫面）。文字（VHS、倒數、問號）在鏡像時會反轉回正 |
+| `src/ar.js` | 改寫為 `set(list, params)`／`setParams`；新增 26 種物件（頭部 8、臉部 7、身體 4、綜藝 6）與 `AREA_OF`。頭上物件戴帽子時會往上移（`HAT_HEIGHT`）。翅膀：`drawBehind()` 由攝影機視窗在合成去背畫面時呼叫（人物之後、背景之前，`destination-over`）；原有背景時在 AR 層畫並挖空頭與上半身 |
+| `src/overlay.js` / `overlay.html` | `applyFx()` 接收清單；`updateFilters()` 同時處理鏡像與震動；`drawResult()` 呼叫 `arLayer.drawBehind()`；顯示時向 main 取回目前清單 |
+| `src/fx-catalog.js`（新增） | 特效與 AR 的名稱、分類、說明、縮圖（SVG），設定視窗與小視窗共用 |
+| `src/effects-panel.html` / `.css` / `.js`（新增） | 「特效與 AR」小視窗，樣式沿用 `quick-position.css` 與其自訂下拉選單 |
+| `src/settings.html` / `settings-extra.css` / `effects-settings.js` | 兩個區塊改為分類頁籤＋點一下立即套用＋「正在播放／目前搭配」列（可個別取消），移除「套用」按鈕；新增「開啟『特效與 AR』小視窗」按鈕；快速鍵名稱改為「開啟「特效與 AR」小視窗」 |
+| `scripts/test-main-helpers.js` / `test-source-lifecycle.js` | 改測新的切換、部位互斥、未顯示提示、自動到期、參數範圍（共 46 項） |
+| `scripts/verify-effects-electron.js` | 逐一截圖 25 種特效與所有 AR 物件，`--matte` 另測去背時的翅膀 |
+
+注意：設定視窗的特效時間仍可選「自訂」秒數；小視窗只有 5、10、30 秒與永久。

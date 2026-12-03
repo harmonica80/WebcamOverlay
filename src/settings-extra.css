@@ -18,3 +18,33 @@
 .bigHead{display:flex;align-items:center;gap:14px;margin:16px 0;padding:12px 14px;border:2px solid #e1e7ef;border-radius:12px;cursor:pointer;font-weight:400}.bigHead:has(input:checked){border-color:#2463dc;background:#eef5ff}.bigHead svg{width:52px;height:52px;flex-shrink:0}.bigHead>span{flex:1;display:flex;flex-direction:column;gap:2px}.bigHead input{width:22px;height:22px;margin:0;accent-color:#2463dc}
 .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:650px){.effectGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.arRow{grid-template-columns:repeat(3,minmax(0,1fr))}.grid.three{grid-template-columns:1fr}}
+/* v0.3.4: instant effects and AR */
+.lead{color:#182033}
+.fxTabBar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;margin:14px 0 10px;padding:4px;border-radius:10px;background:#eef2f7}
+.fxTabBar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:44px;padding:6px 4px;border:0;border-radius:8px;background:transparent;color:#44546b;font-weight:700}
+.fxTabBar button[aria-selected=true]{background:#fff;color:#174ea6;box-shadow:0 1px 4px #20304a22}
+.fxTabBar small{font-size:12px;font-weight:700;color:#5d6b80}
+.fxTabBar small.on{color:#2463dc}
+.fxChips{display:flex;flex-wrap:wrap;align-items:center;gap:8px;min-height:36px;margin:10px 0;padding:8px 12px;border:1px dashed #b9cbea;border-radius:10px;background:#f7faff;font-size:13.5px}
+.fxChips>b{color:#174ea6}
+.fxChips .chip{display:flex;align-items:center;gap:6px;min-height:30px;padding:0 10px 0 12px;border:1px solid #2463dc;border-radius:15px;background:#fff;color:#174ea6;font-size:13.5px;font-weight:700}
+.fxChips .chip small{font-weight:400;color:#5d6b80}
+.fxChips .chip::after{content:'×';font-size:15px}
+.fxChips .clear{margin-left:auto;min-height:30px;padding:0 6px;border:0;background:transparent;color:#2463dc;font-weight:700;text-decoration:underline}
+.fxGroup{margin:12px 0}
+.fxGroup>p{margin:0 0 8px;font-weight:700;font-size:14px}
+.fxGroup>p span{margin-left:8px;font-weight:400;font-size:12.5px;color:#5d6b80}
+.effectGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.effectCard{position:relative;padding:6px 6px 10px;border-radius:11px}
+.effectCard svg{aspect-ratio:160/70;height:auto}
+.effectCard strong{font-size:14px}
+.effectCard span{font-size:12px;line-height:1.4}
+.effectCard .left,.arTile .left{position:absolute;top:8px;right:8px;padding:2px 8px;border-radius:11px;background:#2463dc;color:#fff;font-size:12px;font-weight:700;line-height:18px}
+.arTile .left{top:4px;right:4px;padding:0 6px;font-size:11px}
+.arTile{position:relative}
+.arTile[aria-pressed=true]{border-color:#2463dc;background:#eef5ff}
+.arTile small{font-size:11px;font-weight:400;color:#5d6b80}
+.newMark{display:inline-block;margin-left:6px;padding:0 6px;border-radius:8px;background:#fff1dc;color:#9a4a00;font-size:11px;font-weight:700;line-height:17px;vertical-align:1px}
+.arTile .newMark{position:absolute;top:4px;left:4px;margin:0}
+#arTiles{margin-top:8px}
+@media(max-width:650px){.effectGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}

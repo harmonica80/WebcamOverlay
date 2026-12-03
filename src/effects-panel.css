@@ -1,0 +1,27 @@
+main{display:flex;flex-direction:column;gap:8px}
+section{margin-top:0}
+.controlRow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fxTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:3px;border-radius:9px;background:#dfe5ee}
+.fxTabs button{display:flex;align-items:center;justify-content:center;gap:6px;height:32px;border:0;border-radius:7px;background:transparent;color:#44546b;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.fxTabs button[aria-selected=true]{background:#fff;color:#174ea6;box-shadow:0 1px 3px #20304a26}
+.fxBadge{min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#2463dc;color:#fff;font-size:11px;line-height:18px;text-align:center}
+.fxCats{display:flex;gap:4px}
+.fxCats button{flex:1;height:28px;padding:0;border:1px solid #c4cedb;border-radius:14px;background:#fff;color:#44546b;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.fxCats button[aria-pressed=true]{border-color:#2463dc;background:#2463dc;color:#fff}
+.fxGridBox{flex:1;min-height:0;overflow-y:auto;padding:6px;border:1px solid #cbd5e1;border-radius:10px;background:#f5f8fc}
+.fxGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.fxTile{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:64px;padding:5px 3px 4px;border:2px solid #dfe5ee;border-radius:8px;background:#fff;color:#182033;font:inherit;cursor:pointer}
+.fxTile:hover{border-color:#9db8e8}
+.fxTile[aria-pressed=true]{border-color:#2463dc;background:#edf4ff}
+.fxTile svg{display:block}
+.fxTile .thumb svg{width:100%;height:28px;border-radius:4px}
+.fxTile .thumb{width:100%}
+.fxTile .icon svg{width:28px;height:28px}
+.fxTile .name{font-size:11px;font-weight:700;line-height:1.2;text-align:center}
+.fxTile .left{position:absolute;top:-5px;right:-4px;height:16px;padding:0 5px;border-radius:8px;background:#2463dc;color:#fff;font-size:10px;font-weight:700;line-height:16px}
+.fxStatusRow{display:flex;align-items:center;gap:6px;min-height:30px}
+#fxStatus{flex:1;min-width:0;overflow:hidden;color:#174ea6;font-size:12px;font-weight:700;white-space:nowrap;text-overflow:ellipsis}
+#fxStatus.warn{color:#b3261e;white-space:normal}
+#fxStopAll{height:30px;padding:0 10px;border:1px solid #d8a1a1;border-radius:7px;background:#fff;color:#b3261e;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+#fxStopAll:hover{background:#fff3f2}
+footer{margin-top:0}

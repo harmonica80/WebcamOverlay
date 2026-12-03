@@ -36,37 +36,48 @@ test('model output check detects invalid values that would blank the matte',()=>
 });
 
 function loadEffects(displayMode,activeSingleSource=0){
-  const sent=[[],[]],settings=[];
-  const c={displayMode,activeSingleSource,Date,Math,Number,Array,
+  const sent=[[],[]],settings=[],timers=[];
+  const c={displayMode,activeSingleSource,Date,Math,Number,Array,Object,String,Infinity,
+    setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:()=>{},
     overlays:[0,1].map(i=>({isDestroyed:()=>false,webContents:{send:(ch,data)=>sent[i].push(data)}})),
-    settingsWindow:{isDestroyed:()=>false,webContents:{send:(ch,data)=>settings.push(data)}}};
+    settingsWindow:{isDestroyed:()=>false,webContents:{send:(ch,data)=>settings.push(data)}},effectsPanelWindow:null};
+  c.sendToOverlays=(channel,dataForIndex)=>c.overlays.forEach((win,index)=>win.webContents.send(channel,dataForIndex(index)));
   vm.createContext(c);
-  vm.runInContext(source.slice(source.indexOf('const effectsState ='),source.indexOf('function overlayIndexForSource(')),c);
-  return {c,sent,settings};
+  vm.runInContext(source.slice(source.indexOf('const EFFECT_IDS ='),source.indexOf('function overlayIndexForSource(')),c);
+  const run=code=>vm.runInContext(code,c);
+  return {c,run,sent,settings,timers};
 }
-test('effect commands are sanitized and sent only to the window showing the chosen camera',()=>{
-  const {c,sent,settings}=loadEffects(2);
-  const cmd=vm.runInContext("sanitizeEffectsCommand({kind:'effects',action:'apply',target:'2',duration:9999,effects:['rain','<script>','snow']})",c);
-  assert.equal(cmd.duration,600);assert.deepEqual([...cmd.effects],['rain','snow']);
-  c.cmd=cmd;vm.runInContext('dispatchEffects(cmd)',c);
-  assert.equal(sent[0].length,0);assert.equal(sent[1].length,1);
-  assert.ok(settings.at(-1).effects.remaining>0);
-  assert.equal(vm.runInContext("sanitizeEffectsCommand({kind:'other'})",c),null);
+const ids=list=>Array.from(list,e=>e.id);const J=x=>JSON.parse(JSON.stringify(x));
+test('an effect toggled on one camera reaches only the window showing that camera',()=>{
+  const {run,sent,settings,timers}=loadEffects(2);
+  run("toggleFx({kind:'effects',id:'rain',target:'2',duration:9999})");
+  assert.deepEqual(ids(sent[0].at(-1).effects),[]);assert.deepEqual(ids(sent[1].at(-1).effects),['rain']);
+  assert.equal(timers.at(-1).ms,600000);
+  assert.equal(settings.at(-1).active[0].id,'rain');assert.ok(settings.at(-1).active[0].remaining>0);
+  run("toggleFx({kind:'effects',id:'<script>',target:'both',duration:5})");run("toggleFx({kind:'other',id:'rain'})");
+  assert.equal(settings.at(-1).active.length,1);
+  run("toggleFx({kind:'effects',id:'rain'})");
+  assert.deepEqual(ids(sent[1].at(-1).effects),[]);assert.equal(settings.at(-1).active.length,0);
 });
-test('single view sends the effect to the one visible window when it shows the chosen camera',()=>{
-  const {c,sent,settings}=loadEffects(1,1);
-  c.cmd=vm.runInContext("sanitizeEffectsCommand({kind:'ar',action:'apply',target:'2',duration:0,ar:{head:'party',bigHead:true}})",c);
-  vm.runInContext('dispatchEffects(cmd)',c);
-  assert.equal(sent[0].length,1);assert.equal(sent[1].length,0);assert.equal(settings.at(-1).ar.remaining,-1);
-  c.cmd=vm.runInContext("sanitizeEffectsCommand({kind:'ar',action:'apply',target:'1',duration:5,ar:{head:'party'}})",c);
-  vm.runInContext('dispatchEffects(cmd)',c);
-  assert.equal(sent[0].length,1);assert.match(settings.at(-1).notice.text,/沒有顯示/);
+test('AR keeps one object per body area while variety effects stack',()=>{
+  const {run,sent}=loadEffects(2);
+  for(const id of ['party','crown','mask','bighead','fire'])run(`toggleFx({kind:'ar',id:'${id}',target:'both',duration:0})`);
+  assert.deepEqual(ids(sent[0].at(-1).ar).sort(),['bighead','crown','fire','mask']);
+  assert.equal(sent[0].at(-1).ar.find(e=>e.id==='crown').remaining,-1);
+  run("stopFx('ar')");assert.deepEqual(J(sent[0].at(-1).ar),[]);
 });
-test('effects hotkey replays the last effect and stops it while it is running',()=>{
-  const {c,sent}=loadEffects(2);
-  vm.runInContext('toggleEffects()',c);assert.equal(sent[0].length,0);
-  c.cmd=vm.runInContext("sanitizeEffectsCommand({kind:'effects',action:'apply',target:'both',duration:5,effects:['snow']})",c);
-  vm.runInContext('dispatchEffects(cmd)',c);
-  vm.runInContext('toggleEffects()',c);assert.equal(sent[0].at(-1).action,'stop');
-  vm.runInContext('toggleEffects()',c);assert.equal(sent[0].at(-1).action,'apply');
+test('a camera that is not shown gets a notice instead of an effect',()=>{
+  const {run,sent,settings}=loadEffects(1,1);
+  run("toggleFx({kind:'ar',id:'party',target:'2',duration:0})");
+  assert.deepEqual(ids(sent[0].at(-1).ar),['party']);assert.deepEqual(J(sent[1].at(-1).ar),[]);
+  run("toggleFx({kind:'effects',id:'snow',target:'1',duration:5})");
+  assert.match(settings.at(-1).notice.text,/沒有顯示/);assert.deepEqual(J(sent[0].at(-1).effects),[]);
+});
+test('timed effects end by themselves and the countdown is always short',()=>{
+  const {run,sent,timers}=loadEffects(2);
+  run("toggleFx({kind:'effects',id:'countdown',target:'both',duration:0})");
+  assert.equal(timers.at(-1).ms,4000);
+  timers.at(-1).fn();assert.deepEqual(J(sent[0].at(-1).effects),[]);
+  run("setFxParams({size:999,offset:-80,bigScale:'x'})");
+  assert.deepEqual({...sent[0].at(-1).params},{size:200,offset:-50,bigScale:1.6});
 });

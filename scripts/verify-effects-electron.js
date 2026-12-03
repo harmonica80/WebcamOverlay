@@ -22,7 +22,7 @@ app.whenReady().then(async () => {
       const input=document.createElement('canvas');input.width=640;input.height=360;const ictx=input.getContext('2d');
       const img=new Image();img.src=${JSON.stringify(pathToFileURL(path.resolve(picture)).href)};
       const ready=img.decode().then(()=>{const paint=()=>{ictx.fillStyle='#b9c3cf';ictx.fillRect(0,0,640,360);const h=290,w=img.width/img.height*h;ictx.drawImage(img,(640-w)/2,70,w,h);};paint();setInterval(paint,100);});
-      window.desktop={onSourceChanged:f=>handlers.source=f,onVisibilityChanged:f=>handlers.visible=f,onOptionsChanged:f=>handlers.options=f,onEffectsCommand:f=>handlers.effects=f,loadDecoration:async()=>({ok:false}),reportOverlayHealth:()=>{},reportMatting:d=>console.log('matting '+JSON.stringify(d)),
+      window.desktop={onSourceChanged:f=>handlers.source=f,onVisibilityChanged:f=>handlers.visible=f,onOptionsChanged:f=>handlers.options=f,onFxApply:f=>handlers.fx=f,getFxState:async()=>({effects:[],ar:[]}),loadDecoration:async()=>({ok:false}),reportOverlayHealth:()=>{},reportMatting:d=>console.log('matting '+JSON.stringify(d)),
         getState:async()=>{await ready;return {sources:['fixture',''],sourceNames:['fixture',''],displayMode:1,activeSingleSource:0,video:{background:'original'},appearance:{borderWidth:0,shadow:false,shape:'square'}};}};
       navigator.mediaDevices.getUserMedia=async()=>{await ready;return input.captureStream(30);};
     </script>`;
@@ -36,40 +36,41 @@ app.whenReady().then(async () => {
     for (let i = 0; i < 100 && !(await js('!!stream && video.readyState>=2')); i++) await wait(100);
     const shot = async name => fs.writeFileSync(path.join(out, name + '.png'), (await win.webContents.capturePage()).toPNG());
     const results = {};
-    const effects = [['bw', ['bw']], ['film', ['film']], ['storm', ['storm']], ['crow', ['crow']], ['rain', ['rain']], ['snow', ['snow']]];
-    for (const [name, list] of effects) {
-      await js(`handlers.effects({kind:'effects',action:'apply',effects:${JSON.stringify(list)},duration:5})`);
-      // Storm flashes and the crow fly in after a short delay.
-      await wait(name === 'crow' ? 1500 : name === 'storm' ? 330 : 900);
+    const params = { size: 100, offset: 0, bigScale: 1.6 };
+    const apply = (effects, ar = []) => js(`handlers.fx(${JSON.stringify({ effects: effects.map(id => ({ id, remaining: 5000 })), ar: ar.map(id => ({ id, remaining: -1 })), params })})`);
+    const EFFECTS = await js('CameraEffects.EFFECTS');
+    for (const name of (process.env.QA_ONLY_AR ? [] : EFFECTS)) {
+      await apply([name]);
+      // Storm flashes, the crow, fireworks and question marks come in after a short delay.
+      await wait({ crow: 1500, storm: 330, fireworks: 700, question: 1000, countdown: 1300, awkward: 700 }[name] || 900);
       await shot('effect-' + name);
-      results[name] = await js(`({active:effectsLayer.isActive,filter:video.style.filter})`);
+      results[name] = await js(`({active:effectsLayer.has(${JSON.stringify(name)}),filter:video.style.filter,transform:video.style.transform})`);
+      await apply([]); await wait(800);
     }
-    await js(`handlers.effects({kind:'effects',action:'apply',effects:['rain'],duration:1})`);
-    await wait(1500);
+    await js(`handlers.fx({effects:[{id:'rain',remaining:1000}],ar:[],params:${JSON.stringify(params)}})`);
+    await wait(1600);
     results.expired = await js('effectsLayer.isActive');
-    const arSets = [
-      ['ar-party-mask-bowtie', { head: 'party', face: 'mask', body: 'bowtie' }],
-      ['ar-tophat-shades-medal', { head: 'tophat', face: 'shades', body: 'medal' }],
-      ['ar-afro-mustache-scarf', { head: 'afro', face: 'mustache', body: 'scarf' }],
-      ['ar-longhair-clown', { head: 'longhair', face: 'clown' }],
-      ['ar-bighead-party', { head: 'party', bigHead: true, bigScale: 1.6 }]
-    ];
-    for (const [name, ar] of arSets) {
-      await js(`handlers.effects({kind:'ar',action:'apply',ar:${JSON.stringify(ar)},duration:0})`);
+    const items = await js('CameraAR.ITEMS');
+    const arSets = items.head.map((head, i) => [`ar-${i + 1}`, [head, items.face[i % items.face.length], items.body.filter(id => id !== 'wings')[i % 6], items.fun.filter(id => id !== 'bighead')[i % 6]]]);
+    arSets.push(['ar-bighead', ['party', 'bighead']], ['ar-wings-cutout', ['wings', 'halo']]);
+    for (const [name, ar] of (process.env.QA_ONLY_AR ? arSets.slice(-2) : arSets)) {
+      await apply([], ar);
       await wait(2200);
       await shot(name);
-      results[name] = await js(`({active:arLayer.isActive,face:arLayer.face&&{score:+arLayer.face.score.toFixed(2),cx:Math.round(arLayer.face.cx),cy:Math.round(arLayer.face.cy),w:Math.round(arLayer.face.w)}})`);
+      results[name] = await js(`({items:[...arLayer.items.keys()],face:arLayer.face&&{score:+arLayer.face.score.toFixed(2),cx:Math.round(arLayer.face.cx),cy:Math.round(arLayer.face.cy),w:Math.round(arLayer.face.w)}})`);
     }
-    await js(`handlers.effects({kind:'effects',action:'apply',effects:['snow'],duration:0})`);
+    await apply(['snow'], ['party', 'bighead']);
     await wait(900); await shot('combo-snow-bighead');
     if (process.argv.includes('--matte')) {
-      await js(`handlers.options({appearance:{borderWidth:0,shadow:false},video:{background:'remove',matteQuality:'rvm'}})`);
+      await js(`handlers.options({appearance:{borderWidth:0,shadow:false},video:{background:'virtual',virtualType:'solid',backgroundColor:'#7bb7e8',matteQuality:'quality'}})`);
       for (let i = 0; i < 300 && (await js('canvas.style.display')) !== 'block'; i++) await wait(100);
-      await wait(6000); await shot('matte-bighead');
+      await apply([], ['wings', 'halo']); await wait(6000); await shot('matte-wings');
     }
     fs.writeFileSync(path.join(out, 'results.json'), JSON.stringify(results, null, 2));
     console.log(JSON.stringify(results));
-    const missing = arSets.filter(([name]) => !results[name].face).map(([name]) => name);
+    const missing = (process.env.QA_ONLY_AR ? arSets.slice(-2) : arSets).filter(([name]) => !results[name].face).map(([name]) => name);
+    const inactive = (process.env.QA_ONLY_AR ? [] : EFFECTS).filter(name => !results[name].active);
+    if (inactive.length) throw new Error(`effects not running: ${inactive.join(', ')}`);
     if (missing.length || results.expired) throw new Error(`AR face missing: ${missing.join(', ')}; expired effect still active: ${results.expired}`);
     clearTimeout(timeout); fs.unlinkSync(htmlPath); app.exit(0);
   } catch (error) {
