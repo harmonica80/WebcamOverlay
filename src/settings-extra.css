@@ -48,3 +48,17 @@
 .arTile .newMark{position:absolute;top:4px;left:4px;margin:0}
 #arTiles{margin-top:8px}
 @media(max-width:650px){.effectGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* v0.3.4b: effect groups as an accordion */
+.effectsSection .quickWindowAction,.arSection .quickWindowAction{display:flex;align-items:center;justify-content:flex-start;gap:12px;margin:0 0 14px}
+.effectsSection .quickWindowAction .actionsHint,.arSection .quickWindowAction .actionsHint{margin:0}
+.fxGroup{margin:10px 0;border:1px solid #dfe5ee;border-radius:12px;background:#fff;overflow:hidden}
+.fxGroup.open{border-color:#b9cbea}
+.fxGroupHead{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:10px 14px;border:0;background:#f7faff;color:#182033;text-align:left;font-size:14.5px}
+.fxGroup:not(.open) .fxGroupHead{background:#fff}
+.fxGroupHead:hover{background:#eef5ff}
+.fxGroupHint{color:#5d6b80;font-size:12.5px;font-weight:400}
+.fxGroupCount{margin-left:auto;padding:1px 8px;border-radius:9px;background:#eef2f7;color:#44546b;font-size:12px;font-weight:700}
+.fxGroupOn{padding:1px 8px;border-radius:9px;background:#2463dc;color:#fff;font-size:12px;font-weight:700}
+.fxChevron{width:9px;height:9px;margin:0 2px 4px 4px;border-right:2px solid #52657e;border-bottom:2px solid #52657e;transform:rotate(45deg);transition:transform .15s}
+.fxGroup.open .fxChevron{margin-bottom:-4px;transform:rotate(-135deg)}
+.fxGroup .effectGrid{padding:12px}

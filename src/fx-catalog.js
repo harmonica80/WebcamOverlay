@@ -84,7 +84,7 @@
     ];
     return items;
   })();
-  const effectGroups = [['filter', '畫面濾鏡', '濾鏡', '改變整個畫面的顏色與質感'], ['weather', '天氣氛圍', '天氣', '飄在畫面上的天氣效果'], ['anim', '動畫', '動畫', '從畫面經過或飄動的小動畫'], ['fun', '綜藝效果', '綜藝', '上課提醒、搞笑轉場']]
+  const effectGroups = [['fun', '綜藝效果', '綜藝', '上課提醒、搞笑轉場'], ['anim', '動畫', '動畫', '從畫面經過或飄動的小動畫'], ['filter', '畫面濾鏡', '濾鏡', '改變整個畫面的顏色與質感'], ['weather', '天氣氛圍', '天氣', '飄在畫面上的天氣效果']]
     .map(([id, name, short, hint]) => ({ id, name, short, hint }));
   const arAreas = [['head', '頭部', '頭部'], ['face', '臉部', '臉部'], ['body', '身體', '身體'], ['fun', '綜藝效果', '綜藝']].map(([id, name, short]) => ({ id, name, short }));
   const SILHOUETTE = 'M80 17a13 13 0 1 0 .1 0M52 70c3-18 13-26 28-26s25 8 28 26z';
@@ -94,6 +94,8 @@
   function arIcon(a) {
     return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${a.p1}" fill="${a.c1}"/><path d="${a.p2}" fill="${a.c2}"/><path d="${a.p3}" fill="none" stroke="${a.c3}" stroke-width="${a.w3}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   }
+  // Show effects in the order of their groups.
+  effects.sort((a, b) => effectGroups.findIndex(g => g.id === a.cat) - effectGroups.findIndex(g => g.id === b.cat));
   const byId = { effects: Object.fromEntries(effects.map(e => [e.id, e])), ar: Object.fromEntries(ar.map(a => [a.id, a])) };
   window.FxCatalog = { effects, ar, effectGroups, arAreas, effectThumb, arIcon, byId, esc };
 })();

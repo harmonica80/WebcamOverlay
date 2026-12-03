@@ -122,3 +122,5 @@ npm.cmd run build:portable
 | `scripts/verify-effects-electron.js` | 逐一截圖 25 種特效與所有 AR 物件，`--matte` 另測去背時的翅膀 |
 
 注意：設定視窗的特效時間仍可選「自訂」秒數；小視窗只有 5、10、30 秒與永久。
+
+第二次調整（同日）：`fx-catalog.js` 的 `effectGroups` 順序改為 fun、anim、filter、weather，`effects` 依此排序；設定視窗特效改為收合式分組（`effects-settings.js` 的 `ui.effectsOpen`，移除分類頁籤）；開啟小視窗按鈕移到兩區塊頂端並沿用 `quickWindowAction`／`primary` 樣式；預設攝影機改為 1（`config.effectsPanel.fxTarget`，舊的 `target` 欄位不再讀取，`toggleFx` 未指定時也用 1）。

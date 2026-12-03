@@ -180,7 +180,7 @@ window.desktop.onFxState(takeState);
 window.desktop.getEffectsPanelState().then(saved=>{
   if(saved){
     ui.tab=saved.tab==='ar'?'ar':'effects';
-    target.value=['1','2','both'].includes(saved.target)?saved.target:'both';
+    target.value=['1','2','both'].includes(saved.fxTarget)?saved.fxTarget:'1';
     duration.value=['5','10','30','forever'].includes(saved.duration)?saved.duration:'5';
     $('alwaysOnTop').checked=saved.alwaysOnTop!==false;
     paintCollapsed(saved.collapsed===true);

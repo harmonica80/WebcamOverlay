@@ -44,7 +44,7 @@ const defaults = {
   sourceOptions: [],
   decorations: [{ enabled: false }, { enabled: false }],
   quickPanel: { bounds: { width: QUICK_PANEL_WIDTH, height: QUICK_PANEL_SINGLE_HEIGHT }, alwaysOnTop: true, mode: 'single', sourceIndex: 0, collapsed: false },
-  effectsPanel: { bounds: { width: EFFECTS_PANEL_WIDTH, height: EFFECTS_PANEL_HEIGHT }, alwaysOnTop: true, collapsed: false, tab: 'effects', target: 'both', duration: '5' },
+  effectsPanel: { bounds: { width: EFFECTS_PANEL_WIDTH, height: EFFECTS_PANEL_HEIGHT }, alwaysOnTop: true, collapsed: false, tab: 'effects', fxTarget: '1', duration: '5' },
   hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S', effects: 'Ctrl+Alt+E' }
 };
 
@@ -506,7 +506,7 @@ function toggleFx(raw) {
   if (!kind || (kind === 'effects' ? !EFFECT_IDS.includes(id) : !AR_AREA[id])) return;
   const key = `${kind}:${id}`;
   if (fxActive.has(key)) { removeFx(key); return broadcastFx(); }
-  const target = ['1', '2', 'both'].includes(raw.target) ? raw.target : 'both';
+  const target = ['1', '2', 'both'].includes(raw.target) ? raw.target : '1';
   if (!fxTargetShown(target)) return broadcastFx({ kind, text: FX_NOT_SHOWN });
   // One object per body area; variety-show objects stack.
   if (kind === 'ar' && AR_AREA[id] !== 'fun') {
@@ -1011,7 +1011,7 @@ ipcMain.handle('get-effects-panel-state', event => (isEffectsPanel(event) ? { ..
 ipcMain.on('save-effects-panel-state', (event, data) => {
   if (!isEffectsPanel(event) || !data) return;
   const durations = ['5', '10', '30', 'forever'];
-  config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, tab: data.tab === 'ar' ? 'ar' : 'effects', target: ['1', '2', 'both'].includes(data.target) ? data.target : 'both', duration: durations.includes(data.duration) ? data.duration : '5' };
+  config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, tab: data.tab === 'ar' ? 'ar' : 'effects', fxTarget: ['1', '2', 'both'].includes(data.target) ? data.target : '1', duration: durations.includes(data.duration) ? data.duration : '5' };
   scheduleSave();
 });
 ipcMain.on('drag-start', (event, { index }) => {

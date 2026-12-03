@@ -22,7 +22,7 @@
   };
 
   let fx = { active: [] }, receivedAt = Date.now();
-  const ui = { effectsTab: 'all', arTab: 'head' };
+  const ui = { effectsOpen: C.effectGroups[0].id, arTab: 'head' };
   const activeOf = (kind, id) => fx.active.find(e => e.kind === kind && e.id === id);
   const left = entry => (entry.remaining < 0 ? '永久' : `${Math.max(1, Math.ceil((entry.remaining - (Date.now() - receivedAt)) / 1000))} 秒`);
   const toggle = (kind, id) => window.desktop.toggleFx({ kind, id, target: choice(`${kind === 'ar' ? 'ar' : 'effects'}Target`), duration: durationOf(kind === 'ar' ? 'ar' : 'effects') });
@@ -56,26 +56,29 @@
   }
 
   // ---- effects ----
+  // Groups are collapsible; one is open at a time, the first by default.
   function renderEffects() {
-    const tabs = $('effectsTabs'); tabs.textContent = '';
-    const groups = [{ id: 'all', name: '全部' }, ...C.effectGroups];
-    for (const g of groups) {
-      const n = g.id === 'all' ? C.effects.length : C.effects.filter(e => e.cat === g.id).length;
-      tabs.appendChild(tabButton(g.name, `${n} 種`, ui.effectsTab === g.id, () => { ui.effectsTab = g.id; renderEffects(); }));
-    }
     const box = $('effectsGroups'); box.textContent = '';
-    for (const g of C.effectGroups.filter(g => ui.effectsTab === 'all' || ui.effectsTab === g.id)) {
-      const wrap = document.createElement('div'); wrap.className = 'fxGroup';
-      wrap.innerHTML = `<p>${esc(g.name)}<span>${esc(g.hint)}</span></p>`;
-      const grid = document.createElement('div'); grid.className = 'effectGrid';
-      for (const e of C.effects.filter(e => e.cat === g.id)) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.className = 'effectCard'; b.dataset.kind = 'effects'; b.dataset.id = e.id;
-        b.innerHTML = `${C.effectThumb(e)}<strong>${esc(e.name)}${e.isNew ? '<span class="newMark">新</span>' : ''}</strong><span>${esc(e.desc)}</span><b class="left" hidden></b>`;
-        b.onclick = () => toggle('effects', e.id);
-        grid.appendChild(b);
+    for (const g of C.effectGroups) {
+      const open = ui.effectsOpen === g.id;
+      const wrap = document.createElement('div'); wrap.className = 'fxGroup' + (open ? ' open' : ''); wrap.dataset.group = g.id;
+      const head = document.createElement('button');
+      head.type = 'button'; head.className = 'fxGroupHead'; head.setAttribute('aria-expanded', String(open));
+      head.innerHTML = `<b>${esc(g.name)}</b><span class="fxGroupHint">${esc(g.hint)}</span><span class="fxGroupCount">${C.effects.filter(e => e.cat === g.id).length} 種</span><span class="fxGroupOn" hidden></span><span class="fxChevron" aria-hidden="true"></span>`;
+      head.onclick = () => { ui.effectsOpen = open ? '' : g.id; renderEffects(); };
+      wrap.appendChild(head);
+      if (open) {
+        const grid = document.createElement('div'); grid.className = 'effectGrid';
+        for (const e of C.effects.filter(e => e.cat === g.id)) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'effectCard'; b.dataset.kind = 'effects'; b.dataset.id = e.id;
+          b.innerHTML = `${C.effectThumb(e)}<strong>${esc(e.name)}${e.isNew ? '<span class="newMark">新</span>' : ''}</strong><span>${esc(e.desc)}</span><b class="left" hidden></b>`;
+          b.onclick = () => toggle('effects', e.id);
+          grid.appendChild(b);
+        }
+        wrap.appendChild(grid);
       }
-      wrap.appendChild(grid); box.appendChild(wrap);
+      box.appendChild(wrap);
     }
     paint();
   }
@@ -107,7 +110,12 @@
       card.setAttribute('aria-pressed', String(!!entry));
       if (badge) { badge.hidden = !entry; if (entry) badge.textContent = left(entry); }
     });
-    chips($('effectsChips'), 'effects', '點上面的特效就會開始播放');
+    // Closed groups still show how many of their effects are playing.
+    document.querySelectorAll('.fxGroup[data-group]').forEach(group => {
+      const n = fx.active.filter(e => e.kind === 'effects' && C.byId.effects[e.id]?.cat === group.dataset.group).length, badge = group.querySelector('.fxGroupOn');
+      badge.hidden = !n; badge.textContent = `播放中 ${n}`;
+    });
+    chips($('effectsChips'), 'effects', '點下面的特效就會開始播放');
     chips($('arChips'), 'ar', '尚未配戴物件');
   }
 
