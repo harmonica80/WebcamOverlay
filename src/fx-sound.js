@@ -167,5 +167,7 @@
   };
   // Every file used above, for preloading.
   FxSound.FILES = ['shutter', 'recordfuzz', 'vintage', 'vhs', 'vhshiss', 'computer', 'monitor', 'beep', 'beephi', 'chiptune', 'switch', 'drumroll', 'rain', 'firstsnow', 'wind', ...THUNDER, 'hotspring', 'raven1', 'raven2', 'love', 'popper', 'fanfare', 'fw1', 'fw2', 'fw3', 'fw4', 'bubble1', 'bubble2', 'bubble3', 'starsparkle', 'glock', 'impact', 'wahwah', 'crickets', 'quake', 'q1', 'q2', 'q3', 'pop', 'wink', 'cracker', 'brass', 'harp', 'swoosh', 'bell1', 'magic', 'squeak', 'meow', 'spring', 'slideup', 'fire', 'flutter', 'heartbeat', 'ding', 'kettle'];
+  // Adds or replaces the sound of one item (used to audition alternatives).
+  FxSound.define = (kind, id, def) => { (SOUNDS[kind] ||= {})[id] = def; };
   window.FxSound = FxSound;
 })();
