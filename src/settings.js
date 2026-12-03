@@ -2,7 +2,7 @@ const selects = [document.getElementById('source1'), document.getElementById('so
 const resolutionSelects = [document.getElementById('resolution1'), document.getElementById('resolution2')];
 const status = document.getElementById('status');
 let state;
-let appearanceTarget = 'all';
+let appearanceTarget = '0';
 let detectedDevices = [];
 const resolutionCandidates = [[3840,2160],[2560,1440],[1920,1080],[1600,1200],[1600,900],[1280,960],[1280,720],[960,540],[800,600],[640,480],[640,360],[320,240]];
 const resolutionProbeTokens = [0, 0];
@@ -278,9 +278,9 @@ resetButton.onclick=async()=>{
     if(!result?.ok)return;
     state=result.state;
     paintRememberSettings(state);
-    appearanceTarget='all';
-    document.querySelectorAll('[data-appearance-target]').forEach(button=>button.classList.toggle('active',button.dataset.appearanceTarget==='all'));
-    document.getElementById('appearanceScopeHint').textContent='以下設定會同步套用到兩個攝影機。';
+    appearanceTarget='0';
+    document.querySelectorAll('[data-appearance-target]').forEach(button=>button.classList.toggle('active',button.dataset.appearanceTarget==='0'));
+    document.getElementById('appearanceScopeHint').textContent='以下設定只套用到攝影機 1。';
     paintMode(state.displayMode);
     fillOptions(state);
     fillSourceSelects(detectedDevices);

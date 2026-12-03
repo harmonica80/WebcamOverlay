@@ -124,3 +124,5 @@ npm.cmd run build:portable
 注意：設定視窗的特效時間仍可選「自訂」秒數；小視窗只有 5、10、30 秒與永久。
 
 第二次調整（同日）：`fx-catalog.js` 的 `effectGroups` 順序改為 fun、anim、filter、weather，`effects` 依此排序；設定視窗特效改為收合式分組（`effects-settings.js` 的 `ui.effectsOpen`，移除分類頁籤）；開啟小視窗按鈕移到兩區塊頂端並沿用 `quickWindowAction`／`primary` 樣式；預設攝影機改為 1（`config.effectsPanel.fxTarget`，舊的 `target` 欄位不再讀取，`toggleFx` 未指定時也用 1）。
+
+第三次調整（同日）：「畫面與背景」預設目標改為攝影機 1（`settings.js` 的 `appearanceTarget` 初始與重設後為 `'0'`，`settings.html` 預設按鈕與說明文字同步修改）；「節慶與活動裝飾」預設目標也改為攝影機 1（`decoration-settings.js` 的 `target` 初始為 `'0'`）。
