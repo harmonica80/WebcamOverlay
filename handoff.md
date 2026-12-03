@@ -85,3 +85,48 @@ npm.cmd run build:portable
 - multiclass 模型尚未在實機上測試；v0.3.2 的 RVM 修正是在 SwiftShader 模擬 WebGPU 上驗證（與 CPU 結果一致），RTX 3060／Intel Iris Xe 的實際畫面與速度仍需確認。
 - `verify-matting-electron.js` 偶爾卡在「正在連接 fixture」，是測試用合成攝影機的問題，重跑即可。
 - RVM 推論太慢時會自動把輸入長邊從 960 降到 640（`adapt()`）。
+
+## 六、v0.3.3 測試版：特效與 AR（2026-12-03，分支 `feature/effects-ar`）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/effects.js`（新增） | `EffectsLayer`：在攝影機畫面上方的透明 canvas 繪製雨、雪、閃電、烏鴉、舊電影刮痕；黑白與舊電影的調色用 CSS filter（`filterFor()`），因此任何背景模式都適用。含淡入淡出與到期自動停止 |
+| `src/ar.js`（新增） | `FaceTracker`（YuNet，ONNX Runtime 的 WASM/CPU 執行，避免與 RVM 搶 GPU；每 80 ms 偵測一次並平滑）與 `ARLayer`（物件依眼睛連線角度旋轉；大頭公仔把頭部區域以下巴為基準放大，邊緣用橢圓漸層融合；去背時改用去背後的畫面） |
+| `src/vendor/yunet/` | YuNet 模型（輸入輸出改為可變尺寸，權重未改）與 MIT 授權 |
+| `src/matte-engines.js` | 新增 `configureOrt()`、`exclusive()`：同一視窗的 ONNX Runtime 呼叫排隊執行（WebGPU 版以 asyncify 執行 WASM，兩個 session 同時 run 可能衝突） |
+| `src/overlay.html` / `overlay.js` / `overlay.css` | 新增 `arLayer`、`effectsLayer` 兩層 canvas；鏡像與影像調整同時套用到這兩層；接收 `effects-command`；隱藏時停止 |
+| `src/main.js` | `sanitizeEffectsCommand`、`dispatchEffects`（只送到目前顯示所選攝影機的視窗；沒有視窗時回報提示）、`toggleEffects`（快速鍵 `effects`，預設 Ctrl+Alt+E）、`effects-state` 回報剩餘時間給設定視窗 |
+| `src/preload.js` | `sendEffectsCommand`、`getEffectsState`、`onEffectsCommand`、`onEffectsState` |
+| `src/settings.html` / `settings-extra.css` | 來源區塊改為三步驟版面；新增「攝影機特效」「AR 效果」區塊；快速鍵新增「套用／停止特效」 |
+| `src/effects-settings.js`（新增） | 兩個新區塊的選擇、套用、停止與倒數顯示 |
+| `scripts/verify-effects-electron.js`（新增） | 以照片當攝影機，實際套用每種特效與 AR 組合並截圖到 `release/effects-qa`；`--matte` 另測去背＋大頭 |
+| `scripts/test-*.js` | 新增特效指令路由、清理、快速鍵與視窗隱藏時停止的測試（共 45 項） |
+
+注意：特效與 AR 只在本次執行有效，不寫入 `settings.json`。測試版 EXE 由 Claude 的 Linux 環境建置，未含 selfie multiclass 模型（品質模式改用一般人像模型）。
+
+## 七、v0.3.4：點一下立即套用、特效與 AR 小視窗（2026-12-03，分支 `feature/effects-ar`）
+
+設計稿：使用者確認的模擬圖（4A、4B、5A、5B）。行為改變重點：**main 是唯一的狀態來源**，設定視窗與小視窗只送「切換某一項」，main 把每個攝影機視窗該顯示的清單（含剩餘毫秒，-1 為永久）整包送出，攝影機視窗自行對照淡入淡出。
+
+| 檔案 | 內容 |
+|---|---|
+| `src/main.js` | 移除 `sanitizeEffectsCommand`／`dispatchEffects`／`toggleEffects`／`effectsState`。新增 `fxActive`（`kind:id` → 目標攝影機、到期時間、計時器）、`toggleFx`（AR 同部位互斥、綜藝可疊加；倒數最長 4 秒）、`stopFx`、`setFxParams`、`fxPayloadFor(index)`、`broadcastFx`（送 `fx-apply` 給攝影機視窗、`fx-state` 給設定與小視窗；`refreshOverlays` 後也會重送）。新增小視窗 `createEffectsPanelWindow`／`hideEffectsPanelWindow`／`toggleEffectsPanel`／`setEffectsPanelCollapsed`，設定存在 `config.effectsPanel`（位置、置頂、折疊、頁籤、攝影機、時間）。快速鍵 `effects` 改為開關小視窗；系統匣新增「特效與 AR」。IPC：`fx-toggle`、`fx-stop`、`fx-params`、`get-fx-state`（攝影機視窗取自己的清單，控制視窗取全部狀態）、`open-effects-panel` 等 |
+| `src/preload.js` | 舊的 `sendEffectsCommand` 等改為 `toggleFx`、`stopFx`、`setFxParams`、`getFxState`、`onFxState`、`onFxApply` 與小視窗用的 API |
+| `src/effects.js` | 改寫為 `set(list)`：每個特效各自計時與淡入淡出；新增 19 種特效。顏色類用 CSS filter（熱感應用 `overlay.html` 內的 SVG 濾鏡 `#fxThermal`），畫面震動用 `transformFor()`，像素馬賽克讀取目前顯示的畫面（攝影機或去背後畫面）。文字（VHS、倒數、問號）在鏡像時會反轉回正 |
+| `src/ar.js` | 改寫為 `set(list, params)`／`setParams`；新增 26 種物件（頭部 8、臉部 7、身體 4、綜藝 6）與 `AREA_OF`。頭上物件戴帽子時會往上移（`HAT_HEIGHT`）。翅膀：`drawBehind()` 由攝影機視窗在合成去背畫面時呼叫（人物之後、背景之前，`destination-over`）；原有背景時在 AR 層畫並挖空頭與上半身 |
+| `src/overlay.js` / `overlay.html` | `applyFx()` 接收清單；`updateFilters()` 同時處理鏡像與震動；`drawResult()` 呼叫 `arLayer.drawBehind()`；顯示時向 main 取回目前清單 |
+| `src/fx-catalog.js`（新增） | 特效與 AR 的名稱、分類、說明、縮圖（SVG），設定視窗與小視窗共用 |
+| `src/effects-panel.html` / `.css` / `.js`（新增） | 「特效與 AR」小視窗，樣式沿用 `quick-position.css` 與其自訂下拉選單 |
+| `src/settings.html` / `settings-extra.css` / `effects-settings.js` | 兩個區塊改為分類頁籤＋點一下立即套用＋「正在播放／目前搭配」列（可個別取消），移除「套用」按鈕；新增「開啟『特效與 AR』小視窗」按鈕；快速鍵名稱改為「開啟「特效與 AR」小視窗」 |
+| `scripts/test-main-helpers.js` / `test-source-lifecycle.js` | 改測新的切換、部位互斥、未顯示提示、自動到期、參數範圍（共 46 項） |
+| `scripts/verify-effects-electron.js` | 逐一截圖 25 種特效與所有 AR 物件，`--matte` 另測去背時的翅膀 |
+
+注意：設定視窗的特效時間仍可選「自訂」秒數；小視窗只有 5、10、30 秒與永久。
+
+第二次調整（同日）：`fx-catalog.js` 的 `effectGroups` 順序改為 fun、anim、filter、weather，`effects` 依此排序；設定視窗特效改為收合式分組（`effects-settings.js` 的 `ui.effectsOpen`，移除分類頁籤）；開啟小視窗按鈕移到兩區塊頂端並沿用 `quickWindowAction`／`primary` 樣式；預設攝影機改為 1（`config.effectsPanel.fxTarget`，舊的 `target` 欄位不再讀取，`toggleFx` 未指定時也用 1）。
+
+第三次調整（同日）：「畫面與背景」預設目標改為攝影機 1（`settings.js` 的 `appearanceTarget` 初始與重設後為 `'0'`，`settings.html` 預設按鈕與說明文字同步修改）；「節慶與活動裝飾」預設目標也改為攝影機 1（`decoration-settings.js` 的 `target` 初始為 `'0'`）。
+
+第四次調整（同日）：新增 `src/hover.css`，在 `settings.html`、`quick-position.html`、`effects-panel.html` 最後載入，統一所有按鈕的 hover／focus 樣式。原因：`settings.css` 的 `button:hover{background:#edf4ff}` 也套用到藍色按鈕（`.primary`、`.active`），造成白字配淺底看不清。之後新增按鈕時，藍色按鈕請沿用 `.primary` 或 `.active` 類別，就會自動有正確的滑過樣式。
+
+**v0.3.4 已於 2026-12-03 發佈為正式版**（PR #17 合併到 main，由 `release.yml` 自動建置與發佈）；v0.3.3 沒有單獨發佈，內容包含在 v0.3.4。

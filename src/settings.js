@@ -2,7 +2,7 @@ const selects = [document.getElementById('source1'), document.getElementById('so
 const resolutionSelects = [document.getElementById('resolution1'), document.getElementById('resolution2')];
 const status = document.getElementById('status');
 let state;
-let appearanceTarget = 'all';
+let appearanceTarget = '0';
 let detectedDevices = [];
 const resolutionCandidates = [[3840,2160],[2560,1440],[1920,1080],[1600,1200],[1600,900],[1280,960],[1280,720],[960,540],[800,600],[640,480],[640,360],[320,240]];
 const resolutionProbeTokens = [0, 0];
@@ -200,7 +200,7 @@ function fillOptions(s){
   Object.keys(imageDefaults).forEach(id=>document.getElementById(`${id}Out`).value=`${values[id]}${id==='hue'?'°':'%'}`);
   const h=s.hotkeys||{};
   setHotkey(document.getElementById('hkCycle'),h.cycle||'');setHotkey(document.getElementById('hkHide'),h.hide||'');
-  setHotkey(document.getElementById('hkOne'),h.one||'');setHotkey(document.getElementById('hkTwo'),h.two||'');setHotkey(document.getElementById('hkSwap'),h.swap||'');
+  setHotkey(document.getElementById('hkOne'),h.one||'');setHotkey(document.getElementById('hkTwo'),h.two||'');setHotkey(document.getElementById('hkSwap'),h.swap||'');setHotkey(document.getElementById('hkEffects'),h.effects||'');
 }
 function sendOptions(){
   updateMatteControls();
@@ -249,7 +249,7 @@ document.querySelectorAll('.hotkeyCapture').forEach(input=>{
   input.onblur=()=>{if(input.textContent==='請按下快速鍵…')setHotkey(input,input.dataset.previous||'');};
 });
 document.getElementById('saveHotkeys').onclick=async()=>{
-  const result=await window.desktop.saveHotkeys({cycle:document.getElementById('hkCycle').dataset.value,hide:document.getElementById('hkHide').dataset.value,one:document.getElementById('hkOne').dataset.value,two:document.getElementById('hkTwo').dataset.value,swap:document.getElementById('hkSwap').dataset.value});
+  const result=await window.desktop.saveHotkeys({cycle:document.getElementById('hkCycle').dataset.value,hide:document.getElementById('hkHide').dataset.value,one:document.getElementById('hkOne').dataset.value,two:document.getElementById('hkTwo').dataset.value,swap:document.getElementById('hkSwap').dataset.value,effects:document.getElementById('hkEffects').dataset.value});
   document.getElementById('hotkeyStatus').textContent=result.message;
 };
 const rememberSettings=document.getElementById('rememberSettings');
@@ -278,9 +278,9 @@ resetButton.onclick=async()=>{
     if(!result?.ok)return;
     state=result.state;
     paintRememberSettings(state);
-    appearanceTarget='all';
-    document.querySelectorAll('[data-appearance-target]').forEach(button=>button.classList.toggle('active',button.dataset.appearanceTarget==='all'));
-    document.getElementById('appearanceScopeHint').textContent='以下設定會同步套用到兩個攝影機。';
+    appearanceTarget='0';
+    document.querySelectorAll('[data-appearance-target]').forEach(button=>button.classList.toggle('active',button.dataset.appearanceTarget==='0'));
+    document.getElementById('appearanceScopeHint').textContent='以下設定只套用到攝影機 1。';
     paintMode(state.displayMode);
     fillOptions(state);
     fillSourceSelects(detectedDevices);

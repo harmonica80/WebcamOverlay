@@ -2,11 +2,19 @@
 
 免安裝、可攜式的 Windows 雙攝影機浮動顯示工具。解壓縮後即可執行，不需要安裝驅動程式或背景服務。
 
-## v0.3.2 去背模型全面更新
+## v0.3.4 攝影機特效與 AR 效果
 
-[下載 v0.3.2 免安裝版（Windows EXE）](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.2/WebcamOverlay-Portable-0.3.2.exe) · [版本說明與 SHA-256 校驗碼](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.2)
+[下載 v0.3.4 免安裝版（Windows EXE）](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.4/WebcamOverlay-Portable-0.3.4.exe) · [版本說明與 SHA-256 校驗碼](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.4)
 
 關閉舊版後，將新版 EXE 放在原資料夾執行，並保留旁邊的 Data 資料夾。
+
+- **攝影機特效（25 種）**：綜藝效果、動畫、畫面濾鏡、天氣氛圍四類，點一下立即播放、再點一下停止，可同時播放多個。
+- **AR 效果（37 種）**：偵測臉部後在頭部、臉部、身體戴上物件，另有大頭公仔等綜藝效果，物件會跟著臉移動。
+- **「特效與 AR」小視窗**：置頂的小視窗，用頁籤切換特效與 AR；快速鍵 Ctrl + Alt + E。
+- 特效、AR、畫面與背景、節慶裝飾預設只套用到攝影機 1；按鈕滑過樣式更清楚。
+
+## v0.3.2 去背模型全面更新
+
 
 - **影片去背（RVM，預設）**：Robust Video Matting 專為網路攝影機設計，跨影格保留狀態，閃爍少、髮絲與手指完整，並以模型預測的前景色去除邊緣殘留的背景色。
 - **四種去背模式**：影片去背（RVM）、進階（PP-MattingV2）、品質（MediaPipe 多類別）、快速。需要 WebGPU 的模式無法使用時，自動改用品質模式並顯示提示。
@@ -59,6 +67,9 @@
 - 人物去背，背景以透明方式顯示，可看見後方視窗。
 - 虛擬背景：內建照片、純色或自訂圖片。
 - 去背模式：影片去背（RVM）、進階（PP-MattingV2）、品質（MediaPipe 多類別）、快速。
+- 攝影機特效：25 種，分為畫面濾鏡、天氣氛圍、動畫、綜藝效果；點一下立即播放、再點一下停止，可設定秒數或永久。
+- AR 效果：37 種，偵測臉部後在頭部、臉部、身體戴上物件，另有大頭公仔、頭頂冒火等綜藝效果；點一下立即戴上、再點一下取下。
+- 「特效與 AR」小視窗：像快速排列一樣置頂，用頁籤切換特效與 AR；快速鍵 Ctrl + Alt + E 或系統匣開啟。
 - 所有模型隨程式封裝、離線執行，攝影機影像不會離開電腦。
 - RVM 與進階模式需要支援 WebGPU 與 FP16 的顯示卡（近年 NVIDIA、AMD、Intel 內顯多可支援）。
 

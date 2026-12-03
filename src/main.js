@@ -7,6 +7,8 @@ app.commandLine.appendSwitch('force_high_performance_gpu');
 let settingsWindow;
 let quickPositionWindow;
 let quickPositionRequestedVisible = false;
+let effectsPanelWindow;
+let effectsPanelRequestedVisible = false;
 let overlays = [];
 let displayMode = 0;
 let activeSingleSource = 0;
@@ -22,6 +24,8 @@ const QUICK_PANEL_WIDTH = 270;
 const QUICK_PANEL_COLLAPSED_HEIGHT = 46;
 const QUICK_PANEL_SINGLE_HEIGHT = 330;
 const QUICK_PANEL_DUAL_HEIGHT = 280;
+const EFFECTS_PANEL_WIDTH = 320;
+const EFFECTS_PANEL_HEIGHT = 540;
 
 const defaults = {
   schemaVersion: 2,
@@ -40,7 +44,8 @@ const defaults = {
   sourceOptions: [],
   decorations: [{ enabled: false }, { enabled: false }],
   quickPanel: { bounds: { width: QUICK_PANEL_WIDTH, height: QUICK_PANEL_SINGLE_HEIGHT }, alwaysOnTop: true, mode: 'single', sourceIndex: 0, collapsed: false },
-  hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S' }
+  effectsPanel: { bounds: { width: EFFECTS_PANEL_WIDTH, height: EFFECTS_PANEL_HEIGHT }, alwaysOnTop: true, collapsed: false, tab: 'effects', fxTarget: '1', duration: '5' },
+  hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S', effects: 'Ctrl+Alt+E' }
 };
 
 let cachedConfigPath;
@@ -113,6 +118,7 @@ function saveConfig() {
   config.activeSingleSource = activeSingleSource;
   config.overlayBounds = overlays.map((w, i) => w && !w.isDestroyed() ? w.getBounds() : config.overlayBounds[i]);
   if (quickPositionWindow && !quickPositionWindow.isDestroyed()) config.quickPanel.bounds = quickPositionWindow.getBounds();
+  if (effectsPanelWindow && !effectsPanelWindow.isDestroyed()) config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, bounds: effectsPanelWindow.getBounds() };
   writeFileAtomic(configPath(), JSON.stringify(config.rememberSettings ? config : { rememberSettings: false }, null, 2));
 }
 
@@ -263,6 +269,7 @@ function hideQuickPositionWindow() {
 function ensureAllOverlaysVisible() {
   overlays.forEach((_win, index) => ensureOverlayVisible(index));
   ensureQuickPositionOnTop();
+  ensureEffectsPanelOnTop();
 }
 
 function createSettings() {
@@ -446,7 +453,82 @@ function sendToOverlays(channel, dataForIndex) {
 const isSettings = event => !!settingsWindow && !settingsWindow.isDestroyed() && event.sender === settingsWindow.webContents;
 const isQuickPanel = event => !!quickPositionWindow && !quickPositionWindow.isDestroyed() && event.sender === quickPositionWindow.webContents;
 const isOverlay = event => overlays.some(w => w && !w.isDestroyed() && w.webContents === event.sender);
-const isControlWindow = event => isSettings(event) || isQuickPanel(event);
+const isEffectsPanel = event => !!effectsPanelWindow && !effectsPanelWindow.isDestroyed() && event.sender === effectsPanelWindow.webContents;
+const isControlWindow = event => isSettings(event) || isQuickPanel(event) || isEffectsPanel(event);
+
+// Camera effects / AR. Main keeps the list of what is running; the settings window and
+// the effects panel toggle single items, and each visible camera window is sent the
+// items meant for the source it shows, with the time left. Nothing is saved.
+const EFFECT_IDS = ['bw', 'sepia', 'film', 'vhs', 'night', 'thermal', 'pixel', 'spot', 'rain', 'snow', 'storm', 'fog', 'sakura', 'leaves', 'crow', 'hearts', 'confetti', 'fireworks', 'bubbles', 'stars', 'speed', 'awkward', 'shake', 'countdown', 'question'];
+// Effects that end by themselves: seconds at most.
+const EFFECT_ONE_SHOT = { countdown: 4 };
+const AR_ITEMS = {
+  head: ['party', 'tophat', 'afro', 'longhair', 'crown', 'catears', 'bunny', 'santa', 'chef', 'halo', 'wizard', 'grad'],
+  face: ['mask', 'shades', 'mustache', 'clown', 'heartglasses', 'round', 'pirate', 'blush', 'whiskers', 'pig', 'groucho'],
+  body: ['bowtie', 'scarf', 'medal', 'tie', 'lei', 'sash', 'wings'],
+  fun: ['bighead', 'fire', 'cloud', 'dizzy', 'heartring', 'bulb', 'steam']
+};
+const AR_AREA = Object.fromEntries(Object.entries(AR_ITEMS).flatMap(([area, ids]) => ids.map(id => [id, area])));
+const fxActive = new Map(); // "kind:id" -> { kind, id, target, until, timer }
+let fxParams = { size: 100, offset: 0, bigScale: 1.6 };
+const FX_NOT_SHOWN = '所選的攝影機目前沒有顯示，請確認「顯示狀態」與攝影機選擇。';
+
+function visibleOverlayIndexes() { return displayMode === 2 ? [0, 1] : displayMode === 1 ? [0] : []; }
+const fxRemaining = entry => (entry.until === Infinity ? -1 : Math.max(0, entry.until - Date.now()));
+const fxSlots = target => (target === 'both' ? [0, 1] : [Number(target) - 1]);
+function fxPayloadFor(index) {
+  if (!visibleOverlayIndexes().includes(index)) return { effects: [], ar: [], params: fxParams };
+  const slot = sourceForOverlay(index);
+  const pick = kind => [...fxActive.values()].filter(e => e.kind === kind && fxSlots(e.target).includes(slot)).map(e => ({ id: e.id, remaining: fxRemaining(e) }));
+  return { effects: pick('effects'), ar: pick('ar'), params: fxParams };
+}
+function fxState(notice) {
+  return { active: [...fxActive.values()].map(e => ({ kind: e.kind, id: e.id, target: e.target, remaining: fxRemaining(e) })), params: fxParams, notice };
+}
+function broadcastFx(notice) {
+  sendToOverlays('fx-apply', fxPayloadFor);
+  const state = fxState(notice);
+  for (const win of [settingsWindow, effectsPanelWindow]) if (win && !win.isDestroyed()) win.webContents.send('fx-state', state);
+}
+function fxTargetShown(target) {
+  const slots = fxSlots(target);
+  return visibleOverlayIndexes().some(index => overlays[index] && !overlays[index].isDestroyed() && slots.includes(sourceForOverlay(index)));
+}
+function removeFx(key) {
+  const entry = fxActive.get(key);
+  if (entry) { clearTimeout(entry.timer); fxActive.delete(key); }
+}
+// raw: { kind: 'effects' | 'ar', id, target: '1' | '2' | 'both', duration: seconds, 0 = permanent }
+function toggleFx(raw) {
+  if (!raw || typeof raw !== 'object') return;
+  const kind = raw.kind === 'ar' ? 'ar' : raw.kind === 'effects' ? 'effects' : null;
+  const id = String(raw.id || '');
+  if (!kind || (kind === 'effects' ? !EFFECT_IDS.includes(id) : !AR_AREA[id])) return;
+  const key = `${kind}:${id}`;
+  if (fxActive.has(key)) { removeFx(key); return broadcastFx(); }
+  const target = ['1', '2', 'both'].includes(raw.target) ? raw.target : '1';
+  if (!fxTargetShown(target)) return broadcastFx({ kind, text: FX_NOT_SHOWN });
+  // One object per body area; variety-show objects stack.
+  if (kind === 'ar' && AR_AREA[id] !== 'fun') {
+    for (const entry of [...fxActive.values()]) if (entry.kind === 'ar' && AR_AREA[entry.id] === AR_AREA[id]) removeFx(`ar:${entry.id}`);
+  }
+  let seconds = Math.max(0, Math.min(600, Number(raw.duration) || 0));
+  if (kind === 'effects' && EFFECT_ONE_SHOT[id]) seconds = seconds > 0 ? Math.min(seconds, EFFECT_ONE_SHOT[id]) : EFFECT_ONE_SHOT[id];
+  const entry = { kind, id, target, until: seconds > 0 ? Date.now() + seconds * 1000 : Infinity };
+  if (seconds > 0) entry.timer = setTimeout(() => { if (fxActive.get(key) === entry) { fxActive.delete(key); broadcastFx(); } }, seconds * 1000);
+  fxActive.set(key, entry);
+  broadcastFx();
+}
+function stopFx(kind) {
+  for (const [key, entry] of [...fxActive]) if (kind === 'all' || entry.kind === kind) removeFx(key);
+  broadcastFx();
+}
+function setFxParams(raw) {
+  if (!raw || typeof raw !== 'object') return;
+  const num = (value, fallback, min, max) => (Number.isFinite(Number(value)) ? Math.max(min, Math.min(max, Number(value))) : fallback);
+  fxParams = { size: num(raw.size, 100, 50, 200), offset: num(raw.offset, 0, -50, 50), bigScale: num(raw.bigScale, 1.6, 1.2, 2.5) };
+  broadcastFx();
+}
 
 function sourceForOverlay(index) {
   if (displayMode === 1) return activeSingleSource;
@@ -528,6 +610,67 @@ function refreshOverlays() {
   });
   raiseQuickPositionOnTop();
   settingsWindow?.webContents.send('state-changed', currentState());
+  if (effectsPanelWindow && !effectsPanelWindow.isDestroyed()) effectsPanelWindow.webContents.send('state-changed', { displayMode, activeSingleSource });
+  broadcastFx();
+  scheduleSave();
+}
+
+// The "effects & AR" panel: a small always-on-top window like the quick-arrange panel.
+function ensureEffectsPanelOnTop() {
+  if (!effectsPanelRequestedVisible || !effectsPanelWindow || effectsPanelWindow.isDestroyed()) return;
+  if (effectsPanelWindow.isMinimized()) effectsPanelWindow.restore();
+  if (!effectsPanelWindow.isVisible()) effectsPanelWindow.showInactive();
+  if (config.effectsPanel?.alwaysOnTop === false) return;
+  if (!effectsPanelWindow.isAlwaysOnTop()) effectsPanelWindow.setAlwaysOnTop(true, 'screen-saver');
+}
+function createEffectsPanelWindow() {
+  effectsPanelRequestedVisible = true;
+  if (effectsPanelWindow && !effectsPanelWindow.isDestroyed()) {
+    if (effectsPanelWindow.isMinimized()) effectsPanelWindow.restore();
+    effectsPanelWindow.show(); effectsPanelWindow.focus();
+    if (config.effectsPanel?.alwaysOnTop !== false) effectsPanelWindow.moveTop();
+    return;
+  }
+  const saved = config.effectsPanel?.bounds || defaults.effectsPanel.bounds;
+  const width = EFFECTS_PANEL_WIDTH, height = config.effectsPanel?.collapsed === true ? QUICK_PANEL_COLLAPSED_HEIGHT : EFFECTS_PANEL_HEIGHT;
+  const area = screen.getPrimaryDisplay().workArea;
+  const candidate = { x: Number.isFinite(saved.x) ? saved.x : area.x + area.width - width - QUICK_PANEL_WIDTH - 50, y: Number.isFinite(saved.y) ? saved.y : area.y + 30, width, height };
+  const visibleArea = screen.getDisplayMatching(candidate).workArea;
+  const x = Math.max(visibleArea.x, Math.min(candidate.x, visibleArea.x + visibleArea.width - width));
+  const y = Math.max(visibleArea.y, Math.min(candidate.y, visibleArea.y + visibleArea.height - height));
+  effectsPanelWindow = new BrowserWindow({
+    x, y, width, height, minWidth: width, maxWidth: width, minHeight: QUICK_PANEL_COLLAPSED_HEIGHT, maxHeight: EFFECTS_PANEL_HEIGHT,
+    frame: false, resizable: false, alwaysOnTop: config.effectsPanel?.alwaysOnTop !== false,
+    skipTaskbar: true, show: false, backgroundColor: '#eef2f7',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
+  });
+  if (config.effectsPanel?.alwaysOnTop !== false) effectsPanelWindow.setAlwaysOnTop(true, 'screen-saver');
+  effectsPanelWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+  effectsPanelWindow.loadFile(path.join(__dirname, 'effects-panel.html'));
+  effectsPanelWindow.once('ready-to-show', () => { effectsPanelWindow?.show(); });
+  effectsPanelWindow.on('moved', scheduleSave);
+  effectsPanelWindow.on('minimize', () => { if (effectsPanelRequestedVisible) setTimeout(ensureEffectsPanelOnTop, 80); });
+  effectsPanelWindow.on('close', event => {
+    if (app.isQuiting) return;
+    event.preventDefault(); hideEffectsPanelWindow();
+  });
+  effectsPanelWindow.on('closed', () => { effectsPanelWindow = null; });
+}
+function hideEffectsPanelWindow() {
+  effectsPanelRequestedVisible = false;
+  effectsPanelWindow?.hide();
+  scheduleSave();
+}
+function toggleEffectsPanel() {
+  if (effectsPanelWindow && !effectsPanelWindow.isDestroyed() && effectsPanelWindow.isVisible()) hideEffectsPanelWindow();
+  else createEffectsPanelWindow();
+}
+function setEffectsPanelCollapsed(collapsed) {
+  if (!effectsPanelWindow || effectsPanelWindow.isDestroyed()) return;
+  config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, collapsed };
+  const height = collapsed ? QUICK_PANEL_COLLAPSED_HEIGHT : EFFECTS_PANEL_HEIGHT, current = effectsPanelWindow.getBounds();
+  const area = screen.getDisplayMatching({ ...current, height }).workArea;
+  effectsPanelWindow.setBounds({ x: current.x, y: Math.max(area.y, Math.min(current.y, area.y + area.height - height)), width: EFFECTS_PANEL_WIDTH, height });
   scheduleSave();
 }
 
@@ -538,6 +681,7 @@ function createTray() {
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: '開啟設定', click: createSettings },
     { label: '快速排列', click: createQuickPositionWindow },
+    { label: '特效與 AR', click: createEffectsPanelWindow },
     { type: 'separator' },
     { label: '隱藏', click: () => setMode(0) },
     { label: '顯示 1 個', click: () => setMode(1) },
@@ -625,6 +769,7 @@ function registerHotkeys() {
   bind('one', () => setMode(1));
   bind('two', () => setMode(2));
   bind('swap', swapSources);
+  bind('effects', toggleEffectsPanel);
   return results;
 }
 
@@ -844,6 +989,31 @@ ipcMain.handle('set-remember-settings', (event, enabled) => {
 });
 ipcMain.handle('reset-settings', event => isSettings(event) ? resetSettingsToDefaults() : { ok: false });
 ipcMain.on('overlay-click', event => { if (isOverlay(event)) swapSources(); });
+ipcMain.on('fx-toggle', (event, raw) => { if (isControlWindow(event)) toggleFx(raw); });
+ipcMain.on('fx-stop', (event, kind) => { if (isControlWindow(event)) stopFx(['effects', 'ar'].includes(kind) ? kind : 'all'); });
+ipcMain.on('fx-params', (event, raw) => { if (isControlWindow(event)) setFxParams(raw); });
+ipcMain.handle('get-fx-state', event => {
+  const index = overlays.findIndex(w => w && !w.isDestroyed() && w.webContents === event.sender);
+  if (index >= 0) return fxPayloadFor(index);
+  return isControlWindow(event) ? fxState() : null;
+});
+ipcMain.on('open-effects-panel', event => { if (isControlWindow(event)) createEffectsPanelWindow(); });
+ipcMain.on('close-effects-panel', event => { if (isEffectsPanel(event)) hideEffectsPanelWindow(); });
+ipcMain.on('set-effects-panel-collapsed', (event, collapsed) => { if (isEffectsPanel(event)) setEffectsPanelCollapsed(!!collapsed); });
+ipcMain.on('set-effects-panel-top', (event, enabled) => {
+  if (!isEffectsPanel(event)) return;
+  config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, alwaysOnTop: !!enabled };
+  effectsPanelWindow?.setAlwaysOnTop(!!enabled, 'screen-saver');
+  if (enabled) effectsPanelWindow?.moveTop();
+  scheduleSave();
+});
+ipcMain.handle('get-effects-panel-state', event => (isEffectsPanel(event) ? { ...defaults.effectsPanel, ...config.effectsPanel, displayMode } : null));
+ipcMain.on('save-effects-panel-state', (event, data) => {
+  if (!isEffectsPanel(event) || !data) return;
+  const durations = ['5', '10', '30', 'forever'];
+  config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, tab: data.tab === 'ar' ? 'ar' : 'effects', fxTarget: ['1', '2', 'both'].includes(data.target) ? data.target : '1', duration: durations.includes(data.duration) ? data.duration : '5' };
+  scheduleSave();
+});
 ipcMain.on('drag-start', (event, { index }) => {
   const win = overlays[index]; if (!win || win.isDestroyed() || win.webContents !== event.sender) return;
   const [x, y] = win.getPosition();

@@ -36,13 +36,23 @@
   }
 
   let ortConfigured = false;
+  function configureOrt() {
+    if (ortConfigured) return;
+    ort.env.wasm.numThreads = 1;
+    ort.env.wasm.wasmPaths = abs('vendor/onnxruntime/');
+    ort.env.webgpu.powerPreference = 'high-performance';
+    ortConfigured = true;
+  }
+  // One ONNX Runtime call at a time per window: the WebGPU build runs WASM with
+  // asyncify, and two sessions running at once (matting + face tracking) can collide.
+  let ortQueue = Promise.resolve();
+  function exclusive(task) {
+    const run = ortQueue.then(task, task);
+    ortQueue = run.catch(() => {});
+    return run;
+  }
   async function createSession(model, allowCpu, needsF16 = false) {
-    if (!ortConfigured) {
-      ort.env.wasm.numThreads = 1;
-      ort.env.wasm.wasmPaths = abs('vendor/onnxruntime/');
-      ort.env.webgpu.powerPreference = 'high-performance';
-      ortConfigured = true;
-    }
+    configureOrt();
     let reason = 'WebGPU unavailable';
     if (navigator.gpu) {
       const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
@@ -100,7 +110,7 @@
       };
       const started = performance.now();
       let out;
-      try { out = await this.session.run(feeds); }
+      try { out = await exclusive(() => this.session.run(feeds)); }
       finally { feeds.src.dispose(); feeds.downsample_ratio.dispose(); }
       for (const t of rec) t.dispose?.();
       this.rec = [out.r1o, out.r2o, out.r3o, out.r4o];
@@ -169,7 +179,7 @@
       for (let i = 0, p = 0; i < count; i++, p += 4) { input[i] = rgba[p] / 127.5 - 1; input[count + i] = rgba[p + 1] / 127.5 - 1; input[2 * count + i] = rgba[p + 2] / 127.5 - 1; }
       const tensor = new ort.Tensor('float32', input, [1, 3, S, S]);
       let out;
-      try { out = await this.session.run({ [this.session.inputNames[0]]: tensor }); }
+      try { out = await exclusive(() => this.session.run({ [this.session.inputNames[0]]: tensor })); }
       finally { tensor.dispose(); }
       const alpha = out[this.session.outputNames[0]];
       this.lastStats = { ...outputStats(alpha.data), backend: this.backend };
@@ -244,5 +254,5 @@
     }
   }
 
-  window.Matting = { RVMMatting, PPMatting, TasksSegmenter, toFloat32, halfView, outputStats, HAS_F16 };
+  window.Matting = { RVMMatting, PPMatting, TasksSegmenter, toFloat32, halfView, outputStats, configureOrt, exclusive, HAS_F16 };
 })();

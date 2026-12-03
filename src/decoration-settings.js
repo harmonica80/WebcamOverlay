@@ -4,8 +4,8 @@
   section.className = 'decoration-settings';
   section.innerHTML = `
     <h2>節慶與活動裝飾</h2>
-    <div class="modes"><button type="button" data-deco-target="all" class="active">同步調整</button><button type="button" data-deco-target="0">攝影機 1</button><button type="button" data-deco-target="1">攝影機 2</button></div>
-    <p id="decoScope" class="hint">只同步本次調整的裝飾項目，不影響影像與外觀設定。</p>
+    <div class="modes"><button type="button" data-deco-target="all">同步調整</button><button type="button" data-deco-target="0" class="active">攝影機 1</button><button type="button" data-deco-target="1">攝影機 2</button></div>
+    <p id="decoScope" class="hint">以下裝飾只套用到攝影機 1。</p>
     <div class="deco-toolbar"><label><input id="decoEnabled" type="checkbox">開啟裝飾</label><label><input id="decoAnimated" type="checkbox" checked>播放動畫</label><button type="button" id="decoImport">匯入 PNG／APNG</button><button type="button" id="decoHelpButton">自製圖檔規格與教學</button></div>
     <div class="deco-settings-grid"><label>裝飾模式<select id="decoMode"><option value="frame">全畫面場景</option><option value="sticker">自由貼圖</option></select></label><label>不透明度<input id="decoOpacity" type="range" min="10" max="100" value="100"><output id="decoOpacityOut">100%</output></label></div>
     <div id="decoPresets" class="deco-presets" aria-label="10 款內建主題"></div>
@@ -32,7 +32,7 @@
   const appearance = [...document.querySelectorAll('main > section')].find(s => s.querySelector('h2')?.textContent === '畫面與背景');
   appearance.after(section);
   const $ = id => document.getElementById(id);
-  let target = 'all', state, timer, pending = {}, pendingTarget, queue = Promise.resolve(), importBusy = false;
+  let target = '0', state, timer, pending = {}, pendingTarget, queue = Promise.resolve(), importBusy = false;
   const renderer = D.createRenderer($('decoPreviewLayer'), id => window.desktop.loadDecoration(id), error => { if(error) $('decoMessage').textContent=error; });
   D.presets.forEach(p => {
     const button=document.createElement('button');button.type='button';button.className='deco-preset';button.dataset.preset=p.id;

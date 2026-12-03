@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width">
+  <link rel="stylesheet" href="quick-position.css">
+  <link rel="stylesheet" href="effects-panel.css"><link rel="stylesheet" href="hover.css">
+  <title>特效與 AR</title>
+</head>
+<body>
+  <header class="titlebar">
+    <strong>特效與 AR</strong>
+    <div class="titlebarActions">
+      <button id="toggleCollapse" type="button" aria-label="折疊" title="折疊">−</button>
+      <button id="closeWindow" type="button" aria-label="關閉" title="關閉">×</button>
+    </div>
+  </header>
+  <main>
+    <div class="fxTabs" role="tablist" aria-label="特效或 AR">
+      <button type="button" role="tab" data-tab="effects" aria-selected="true">特效<span class="fxBadge" hidden></span></button>
+      <button type="button" role="tab" data-tab="ar" aria-selected="false">AR<span class="fxBadge" hidden></span></button>
+    </div>
+    <div class="controlRow">
+      <label>攝影機
+        <select id="fxTarget" aria-label="攝影機">
+          <option value="1">攝影機 1</option>
+          <option value="2">攝影機 2</option>
+          <option value="both">兩個都套用</option>
+        </select>
+      </label>
+      <label><span id="durationTitle">播放時間</span>
+        <select id="fxDuration" aria-label="時間">
+          <option value="5">5 秒</option>
+          <option value="10">10 秒</option>
+          <option value="30">30 秒</option>
+          <option value="forever">永久</option>
+        </select>
+      </label>
+    </div>
+    <div id="fxCats" class="fxCats" role="group" aria-label="分類"></div>
+    <div class="fxGridBox"><div id="fxGrid" class="fxGrid"></div></div>
+    <div class="fxStatusRow">
+      <span id="fxStatus" role="status"></span>
+      <button id="fxStopAll" type="button">全部停止</button>
+    </div>
+    <footer>
+      <label class="topToggle"><input id="alwaysOnTop" type="checkbox" checked> 保持置頂</label>
+      <button id="openSettings" type="button">完整設定</button>
+    </footer>
+  </main>
+  <script src="fx-catalog.js"></script>
+  <script src="effects-panel.js"></script>
+</body>
+</html>

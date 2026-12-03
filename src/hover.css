@@ -1,0 +1,41 @@
+/* Clear, consistent hover and keyboard-focus states for every button.
+   Loaded last on each page so it wins over the older per-page hover rules. */
+button{transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s}
+button:focus-visible{outline:3px solid #2463dc80;outline-offset:2px}
+
+/* Plain white buttons: light blue fill, blue border, dark blue text. */
+button:not(:disabled):hover{background:#dce8ff;border-color:#2463dc;color:#123f8c;box-shadow:0 2px 6px #2463dc33}
+
+/* Blue buttons (main actions and the selected choice): darker blue, text stays white. */
+.primary:not(:disabled):hover,
+.modes button.active:hover,
+.choiceRow button.active:hover,
+.positionSource button.active:hover,
+.fxCats button[aria-pressed=true]:hover{background:#163f8f;border-color:#163f8f;color:#fff;box-shadow:0 2px 8px #163f8f59}
+
+/* Picture cards and grid buttons: blue ring, keep their own colours. */
+.effectCard:not(:disabled):hover,.arTile:not(:disabled):hover,.fxTile:not(:disabled):hover,
+.nineGrid button:not(:disabled):hover,.dualLayouts button:not(:disabled):hover,.deco-preset:not(:disabled):hover{border-color:#2463dc;background:#eef5ff;color:inherit;box-shadow:0 0 0 2px #2463dc55}
+.effectCard[aria-pressed=true]:hover,.arTile[aria-pressed=true]:hover,.fxTile[aria-pressed=true]:hover,.deco-preset[aria-pressed=true]:hover{background:#dce8ff}
+.colorSwatch:hover{outline:3px solid #2463dc;outline-offset:2px;box-shadow:none}
+
+/* Tabs: unselected ones light up, the selected one stays white. */
+.fxTabBar button:not([aria-selected=true]):hover,.fxTabs button:not([aria-selected=true]):hover{background:#ffffffcc;color:#123f8c;border-color:transparent;box-shadow:none}
+.fxTabBar button[aria-selected=true]:hover,.fxTabs button[aria-selected=true]:hover{background:#fff;color:#123f8c;box-shadow:0 1px 4px #20304a33,0 0 0 2px #2463dc55}
+
+/* Section and group headers. */
+.accordionToggle:hover,.fxGroupHead:hover{background:#e3edff;color:#123f8c;box-shadow:none}
+
+/* Text links styled as buttons. */
+.linkButton:hover,#developerLink:hover,.fxChips .clear:hover{background:transparent;border-color:transparent;color:#123f8c;text-decoration:underline;box-shadow:none}
+.fxChips .chip:hover{background:#2463dc;color:#fff;border-color:#2463dc}
+.fxChips .chip:hover small{color:#e3edff}
+
+/* Stop / reset buttons. */
+.resetArea button:not(:disabled):hover,#fxStopAll:hover,#stopEffects:hover,#stopAR:hover{background:#fde4e1;border-color:#b42318;color:#8f1d14;box-shadow:0 2px 6px #b4231833}
+
+/* Small window title bar. */
+.titlebar button:hover{background:#ffffff40;border-color:transparent;color:#fff;box-shadow:none}
+
+/* Custom drop-down options. */
+.customSelectOption:hover,.customSelectOption:focus{background:#dce8ff;color:#123f8c}

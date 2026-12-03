@@ -2,3 +2,4 @@
 #matteStatus{display:none;position:absolute;bottom:8px;left:8px;right:8px;padding:5px;background:#222b;color:white;font:12px "Microsoft JhengHei",sans-serif;text-align:center;pointer-events:none;z-index:1}
 #decorationError{position:absolute;bottom:5px;left:5px;right:5px;background:#222d;color:white;font:12px "Microsoft JhengHei",sans-serif;padding:5px;z-index:3;pointer-events:none}
 #decorationError[hidden]{display:none}
+.fxLayer{object-fit:fill}

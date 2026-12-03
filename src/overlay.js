@@ -18,6 +18,36 @@ let segmentationBusy = false;
 let segmentationTimer;
 let matteSignature = '';
 let virtualBackground = null;
+// Camera effects and AR objects sit on their own layers above the picture.
+let baseFilter = '';
+const arCanvas = document.getElementById('arLayer'), effectsCanvas = document.getElementById('effectsLayer');
+// The picture as shown: the camera, or the matted canvas when the background is changed.
+const shownPicture = () => (options.video?.background === 'original' || canvas.style.display === 'none'
+  ? { source: stream ? video : null, transparent: false, matted: false }
+  : { source: canvas, transparent: options.video?.background === 'remove', matted: true });
+const isMirrored = () => !!options.video?.mirror;
+const effectsLayer = new CameraEffects.EffectsLayer(effectsCanvas, { onFilterChange: updateFilters, getSource: shownPicture, isMirrored });
+const arLayer = new CameraAR.ARLayer(arCanvas, { getVideo: () => (stream ? video : null), getMatte: shownPicture, isMirrored });
+arLayer.onError = error => {
+  console.warn('AR face tracking failed: ' + (error?.message || error));
+  window.desktop.reportMatting?.({ event: 'ar-error', reason: String(error?.message || error) });
+};
+// Picture filter and transform: the image adjustments plus colour effects, and the
+// mirror plus the "shake" effect. The effects layer itself is only mirrored.
+function updateFilters() {
+  const filter = baseFilter + effectsLayer.filterFor();
+  video.style.filter = filter; canvas.style.filter = filter; arCanvas.style.filter = filter;
+  const mirror = isMirrored() ? 'scaleX(-1)' : '', shake = effectsLayer.transformFor();
+  const transform = [shake, mirror].filter(Boolean).join(' ') || 'none';
+  for (const element of [video, canvas, arCanvas]) element.style.transform = transform;
+  effectsCanvas.style.transform = mirror || 'none';
+}
+function stopLayers() { effectsLayer.stop(); arLayer.stop(); }
+function applyFx(payload) {
+  if (!overlayVisible || !payload) return stopLayers();
+  effectsLayer.set(payload.effects || []);
+  arLayer.set(payload.ar || [], payload.params);
+}
 function loadVirtualBackground(name){const image=new Image();image.dataset.name=name;image.src=name.startsWith('data:image/')?name:`assets/virtual-backgrounds/${name}.webp`;virtualBackground=image;}
 
 // Matting modes, best first. A mode that cannot start (no WebGPU, no FP16, missing model)
@@ -120,11 +150,10 @@ function applyOptions(next) {
   frame.style.background=['remove','virtual'].includes(v.background)?'transparent':'#111';
   const backgroundName=v.virtualType==='custom'?v.backgroundData:v.backgroundImage;
   if(v.background==='virtual'&&v.virtualType!=='solid'&&backgroundName&&virtualBackground?.dataset?.name!==backgroundName)loadVirtualBackground(backgroundName);
-  video.style.transform=v.mirror?'scaleX(-1)':'none'; canvas.style.transform=v.mirror?'scaleX(-1)':'none';
   // Adjust the displayed image after segmentation to preserve mask alpha.
   const adjustment=(key,fallback,min,max)=>Number.isFinite(v[key])?Math.max(min,Math.min(max,v[key])):fallback;
   const imageFilter=`brightness(${adjustment('brightness',100,0,200)}%) contrast(${adjustment('contrast',100,0,200)}%) saturate(${adjustment('saturation',100,0,200)}%) hue-rotate(${adjustment('hue',0,-180,180)}deg)`;
-  video.style.filter=imageFilter;canvas.style.filter=imageFilter;
+  baseFilter=imageFilter;updateFilters();
   video.style.objectFit='cover';
   if(v.background==='original'){canvas.style.display='none';video.style.display=stream?'block':'none';if(stream)message.style.display='none';stopSegmentation();}
   else {video.style.display='none';canvas.style.display=stream?'block':'none';startSegmentation();}
@@ -218,6 +247,8 @@ function drawResult(result,mode,source){
   context.save();context.clearRect(0,0,canvas.width,canvas.height);
   context.drawImage(foreground,0,0,canvas.width,canvas.height);
   context.globalCompositeOperation='destination-over';
+  // AR wings sit between the person and the background.
+  arLayer.drawBehind(context,canvas.width,canvas.height,video.videoWidth);
   if(background==='blur'){
     const blurRadius=Math.max(1,(Number(options.video.blur)||14)*canvas.width/1280);
     context.filter=`blur(${blurRadius}px)`;drawCover(source,Math.ceil(blurRadius*2));context.filter='none';
@@ -245,14 +276,15 @@ window.desktop.onSourceChanged(source=>{
   if(overlayVisible&&(!sameSource||!hasLiveStream))useSource(source);
 });
 window.desktop.onOptionsChanged(applyOptions);
-window.desktop.onVisibilityChanged(visible=>{const wasVisible=overlayVisible;overlayVisible=visible;decorationRenderer?.update(options.decoration, options.appearance?.shape, visible);if(visible&&!wasVisible)useSource(selectedSource);else if(!visible)stopSource();});
+window.desktop.onFxApply?.(applyFx);
+window.desktop.onVisibilityChanged(visible=>{const wasVisible=overlayVisible;overlayVisible=visible;decorationRenderer?.update(options.decoration, options.appearance?.shape, visible);if(visible&&!wasVisible){useSource(selectedSource);window.desktop.getFxState?.().then(applyFx);}else if(!visible){stopSource();stopLayers();}});
 window.desktop.getState().then(state => {
   const sourceIndex=state.displayMode===1?state.activeSingleSource:index;
   applyOptions({ ...(state.sourceOptions?.[sourceIndex] || state), decoration: state.decorations?.[sourceIndex] });
   selectedSource={deviceId:state.sources[sourceIndex]||'',name:state.sourceNames[sourceIndex]||'',resolution:state.sourceResolutions?.[sourceIndex]||'auto'};
   overlayVisible=state.displayMode===2||(state.displayMode===1&&index===0);
   decorationRenderer?.update(options.decoration, options.appearance?.shape, overlayVisible);
-  if(overlayVisible)useSource(selectedSource);
+  if(overlayVisible){useSource(selectedSource);window.desktop.getFxState?.().then(applyFx);}
 });
 addEventListener('wheel', e => { e.preventDefault(); window.desktop.resizeOverlay({ index, delta: e.deltaY }); }, { passive: false });
 addEventListener('mousedown', e => {
