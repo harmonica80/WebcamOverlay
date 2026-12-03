@@ -26,7 +26,9 @@ const shownPicture = () => (options.video?.background === 'original' || canvas.s
   ? { source: stream ? video : null, transparent: false, matted: false }
   : { source: canvas, transparent: options.video?.background === 'remove', matted: true });
 const isMirrored = () => !!options.video?.mirror;
-const effectsLayer = new CameraEffects.EffectsLayer(effectsCanvas, { onFilterChange: updateFilters, getSource: shownPicture, isMirrored });
+// Effect sounds: only the effects main marks as heard from this window are played.
+const fxSound = new FxSound({ base: 'sounds/', ext: '.ogg' });
+const effectsLayer = new CameraEffects.EffectsLayer(effectsCanvas, { onFilterChange: updateFilters, getSource: shownPicture, isMirrored, onEvent: (id, name, data) => fxSound.event('effects', id, name, data) });
 const arLayer = new CameraAR.ARLayer(arCanvas, { getVideo: () => (stream ? video : null), getMatte: shownPicture, isMirrored });
 arLayer.onError = error => {
   console.warn('AR face tracking failed: ' + (error?.message || error));
@@ -42,11 +44,14 @@ function updateFilters() {
   for (const element of [video, canvas, arCanvas]) element.style.transform = transform;
   effectsCanvas.style.transform = mirror || 'none';
 }
-function stopLayers() { effectsLayer.stop(); arLayer.stop(); }
+function stopLayers() { effectsLayer.stop(); arLayer.stop(); fxSound.sync([]); }
 function applyFx(payload) {
   if (!overlayVisible || !payload) return stopLayers();
   effectsLayer.set(payload.effects || []);
   arLayer.set(payload.ar || [], payload.params);
+  const sound = payload.sound || { enabled: true, volume: 60 };
+  fxSound.setVolume(sound.volume, sound.enabled);
+  fxSound.sync(sound.enabled ? (payload.effects || []).filter(e => e.sound).map(e => ({ kind: 'effects', id: e.id })) : []);
 }
 function loadVirtualBackground(name){const image=new Image();image.dataset.name=name;image.src=name.startsWith('data:image/')?name:`assets/virtual-backgrounds/${name}.webp`;virtualBackground=image;}
 

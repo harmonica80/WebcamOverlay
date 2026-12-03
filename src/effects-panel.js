@@ -167,8 +167,21 @@ function paintCollapsed(next){
   const t=$('toggleCollapse');t.textContent=collapsed?'▾':'−';t.title=collapsed?'展開':'折疊';t.setAttribute('aria-label',t.title);
 }
 $('toggleCollapse').onclick=()=>{paintCollapsed(!collapsed);window.desktop.setEffectsPanelCollapsed(collapsed);};
+
+// Effect sound on/off and volume (saved by main, shared with the other window).
+const soundOn = $('fxSoundOn'), soundVolume = $('fxSoundVolume'), soundValue = $('fxSoundVolumeValue');
+const sendSound = () => { soundValue.textContent = soundVolume.value; soundVolume.disabled = !soundOn.checked; window.desktop.setFxSound({ enabled: soundOn.checked, volume: Number(soundVolume.value) }); };
+soundOn.addEventListener('change', sendSound);
+soundVolume.addEventListener('input', sendSound);
+const showSound = sound => {
+  if (!sound) return;
+  soundOn.checked = sound.enabled !== false;
+  if (document.activeElement !== soundVolume) soundVolume.value = sound.volume;
+  soundValue.textContent = soundVolume.value; soundVolume.disabled = !soundOn.checked;
+};
 function takeState(state){
   if(!state)return;
+  showSound(state.sound);
   fx={active:state.active||[],params:state.params};receivedAt=Date.now();
   if(state.notice){
     notice=state.notice.text||'';clearTimeout(noticeTimer);

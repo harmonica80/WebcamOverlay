@@ -40,7 +40,8 @@ function loadEffects(displayMode,activeSingleSource=0){
   const c={displayMode,activeSingleSource,Date,Math,Number,Array,Object,String,Infinity,
     setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:()=>{},
     overlays:[0,1].map(i=>({isDestroyed:()=>false,webContents:{send:(ch,data)=>sent[i].push(data)}})),
-    settingsWindow:{isDestroyed:()=>false,webContents:{send:(ch,data)=>settings.push(data)}},effectsPanelWindow:null};
+    settingsWindow:{isDestroyed:()=>false,webContents:{send:(ch,data)=>settings.push(data)}},effectsPanelWindow:null,
+    defaults:{sound:{enabled:true,volume:60}},config:{},scheduleSave:()=>{}};
   c.sendToOverlays=(channel,dataForIndex)=>c.overlays.forEach((win,index)=>win.webContents.send(channel,dataForIndex(index)));
   vm.createContext(c);
   vm.runInContext(source.slice(source.indexOf('const EFFECT_IDS ='),source.indexOf('function overlayIndexForSource(')),c);
@@ -80,4 +81,14 @@ test('timed effects end by themselves and the countdown is always short',()=>{
   timers.at(-1).fn();assert.deepEqual(J(sent[0].at(-1).effects),[]);
   run("setFxParams({size:999,offset:-80,bigScale:'x'})");
   assert.deepEqual({...sent[0].at(-1).params},{size:200,offset:-50,bigScale:1.6});
+});
+test('an effect shown in both windows is heard from one window only, and sound settings are clamped',()=>{
+  const {run,sent,settings}=loadEffects(2);
+  run("toggleFx({kind:'effects',id:'rain',target:'both',duration:0})");
+  assert.equal(sent[0].at(-1).effects[0].sound,true);assert.equal(sent[1].at(-1).effects[0].sound,false);
+  run("toggleFx({kind:'effects',id:'snow',target:'2',duration:0})");
+  assert.equal(sent[1].at(-1).effects.find(e=>e.id==='snow').sound,true);
+  run("setFxSound({enabled:false,volume:250})");
+  assert.deepEqual(J(sent[0].at(-1).sound),{enabled:false,volume:100});assert.equal(settings.at(-1).sound.enabled,false);
+  run("setFxSound({volume:'x'})");assert.equal(sent[0].at(-1).sound.volume,100);
 });

@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('desktop', {
   toggleFx: data => ipcRenderer.send('fx-toggle', data),
   stopFx: kind => ipcRenderer.send('fx-stop', kind),
   setFxParams: data => ipcRenderer.send('fx-params', data),
+  setFxSound: data => ipcRenderer.send('fx-sound', data),
   getFxState: () => ipcRenderer.invoke('get-fx-state'),
   onFxState: fn => ipcRenderer.on('fx-state', (_e, data) => fn(data)),
   onFxApply: fn => ipcRenderer.on('fx-apply', (_e, data) => fn(data)),

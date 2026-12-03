@@ -3,6 +3,8 @@ const fs = require('fs');
 const path = require('path');
 // Chromium currently ignores WebGPU powerPreference on Windows.
 app.commandLine.appendSwitch('force_high_performance_gpu');
+// Effect sounds start from the camera windows without a click in them.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let settingsWindow;
 let quickPositionWindow;
@@ -44,6 +46,7 @@ const defaults = {
   sourceOptions: [],
   decorations: [{ enabled: false }, { enabled: false }],
   quickPanel: { bounds: { width: QUICK_PANEL_WIDTH, height: QUICK_PANEL_SINGLE_HEIGHT }, alwaysOnTop: true, mode: 'single', sourceIndex: 0, collapsed: false },
+  sound: { enabled: true, volume: 60 },
   effectsPanel: { bounds: { width: EFFECTS_PANEL_WIDTH, height: EFFECTS_PANEL_HEIGHT }, alwaysOnTop: true, collapsed: false, tab: 'effects', fxTarget: '1', duration: '5' },
   hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S', effects: 'Ctrl+Alt+E' }
 };
@@ -476,14 +479,25 @@ const FX_NOT_SHOWN = '所選的攝影機目前沒有顯示，請確認「顯示�
 function visibleOverlayIndexes() { return displayMode === 2 ? [0, 1] : displayMode === 1 ? [0] : []; }
 const fxRemaining = entry => (entry.until === Infinity ? -1 : Math.max(0, entry.until - Date.now()));
 const fxSlots = target => (target === 'both' ? [0, 1] : [Number(target) - 1]);
+const fxSound = () => ({ ...defaults.sound, ...config.sound });
 function fxPayloadFor(index) {
-  if (!visibleOverlayIndexes().includes(index)) return { effects: [], ar: [], params: fxParams };
+  const sound = fxSound();
+  if (!visibleOverlayIndexes().includes(index)) return { effects: [], ar: [], params: fxParams, sound };
   const slot = sourceForOverlay(index);
-  const pick = kind => [...fxActive.values()].filter(e => e.kind === kind && fxSlots(e.target).includes(slot)).map(e => ({ id: e.id, remaining: fxRemaining(e) }));
-  return { effects: pick('effects'), ar: pick('ar'), params: fxParams };
+  // An effect shown in both camera windows is heard once: from the first window showing it.
+  const soundFrom = entry => visibleOverlayIndexes().find(i => fxSlots(entry.target).includes(sourceForOverlay(i)));
+  const pick = kind => [...fxActive.values()].filter(e => e.kind === kind && fxSlots(e.target).includes(slot)).map(e => ({ id: e.id, remaining: fxRemaining(e), sound: soundFrom(e) === index }));
+  return { effects: pick('effects'), ar: pick('ar'), params: fxParams, sound };
 }
 function fxState(notice) {
-  return { active: [...fxActive.values()].map(e => ({ kind: e.kind, id: e.id, target: e.target, remaining: fxRemaining(e) })), params: fxParams, notice };
+  return { active: [...fxActive.values()].map(e => ({ kind: e.kind, id: e.id, target: e.target, remaining: fxRemaining(e) })), params: fxParams, sound: fxSound(), notice };
+}
+function setFxSound(raw) {
+  if (!raw || typeof raw !== 'object') return;
+  const current = fxSound(), volume = Number(raw.volume);
+  config.sound = { enabled: typeof raw.enabled === 'boolean' ? raw.enabled : current.enabled, volume: Number.isFinite(volume) ? Math.round(Math.max(0, Math.min(100, volume))) : current.volume };
+  scheduleSave();
+  broadcastFx();
 }
 function broadcastFx(notice) {
   sendToOverlays('fx-apply', fxPayloadFor);
@@ -992,6 +1006,7 @@ ipcMain.on('overlay-click', event => { if (isOverlay(event)) swapSources(); });
 ipcMain.on('fx-toggle', (event, raw) => { if (isControlWindow(event)) toggleFx(raw); });
 ipcMain.on('fx-stop', (event, kind) => { if (isControlWindow(event)) stopFx(['effects', 'ar'].includes(kind) ? kind : 'all'); });
 ipcMain.on('fx-params', (event, raw) => { if (isControlWindow(event)) setFxParams(raw); });
+ipcMain.on('fx-sound', (event, raw) => { if (isControlWindow(event)) setFxSound(raw); });
 ipcMain.handle('get-fx-state', event => {
   const index = overlays.findIndex(w => w && !w.isDestroyed() && w.webContents === event.sender);
   if (index >= 0) return fxPayloadFor(index);

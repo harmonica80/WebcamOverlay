@@ -17,6 +17,10 @@ WebcamOverlay 的程式碼以 **GNU General Public License v3.0** 釋出（全�
 `src/assets/decorations` 與 `src/assets/virtual-backgrounds` 的圖片維持 v0.2.43 起的
 創用 CC 姓名標示-非商業性-相同方式分享 4.0 國際（CC BY-NC-SA 4.0）授權，與程式碼分開授權。
 
+## 特效音效與音樂
+
+`src/sounds/` 內的音效與音樂全部是 CC0 1.0（公眾領域貢獻）授權，可自由使用與再散布，不需標示來源。作者包括 Kenney、OpenGameArt 的 rubberduck 與 bart、HoliznaCC0（音樂）、Soundza SoundKit、Wyzowl SFX Kit、Freesound 錄音者等；每個檔案的作者、原始連結與原檔名列在 `src/sounds/SOURCES.md`。檔案只做了剪輯、音量統一、循環接縫處理與轉檔（Opus）。
+
 ## 模型修改紀錄
 
 - PP-MattingV2：沿用 v0.2.34 的池化修正版 ONNX，移除 Resize 空的 `roi`／`scales` 輸入後轉為 FP16（輸入輸出維持 FP32）。

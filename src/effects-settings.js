@@ -127,11 +127,23 @@
     input.addEventListener('input', () => { paintValue(); sendParams(); }); paintValue();
   });
 
+
+  // Effect sound on/off and volume (saved by main, shared with the other window).
+  const soundOn = document.getElementById('fxSoundOn'), soundVolume = document.getElementById('fxSoundVolume'), soundValue = document.getElementById('fxSoundVolumeValue');
+  const sendSound = () => { soundValue.textContent = soundVolume.value; soundVolume.disabled = !soundOn.checked; window.desktop.setFxSound({ enabled: soundOn.checked, volume: Number(soundVolume.value) }); };
+  soundOn.addEventListener('change', sendSound);
+  soundVolume.addEventListener('input', sendSound);
+  const showSound = sound => {
+    if (!sound) return;
+    soundOn.checked = sound.enabled !== false;
+    if (document.activeElement !== soundVolume) soundVolume.value = sound.volume;
+    soundValue.textContent = soundVolume.value; soundVolume.disabled = !soundOn.checked;
+  };
   let noticeTimer = 0;
   window.desktop.onFxState?.(state => {
     if (!state) return;
     const arTabsBefore = JSON.stringify(fx.active.filter(e => e.kind === 'ar').map(e => e.id));
-    fx = { active: state.active || [] }; receivedAt = Date.now();
+    fx = { active: state.active || [] }; receivedAt = Date.now(); showSound(state.sound);
     if (state.params) {
       $('arSize').value = state.params.size; $('arOffset').value = -state.params.offset; $('arBigScale').value = Math.round(state.params.bigScale * 10);
       sliders.forEach(([id, format]) => { $(`${id}Value`).textContent = format(Number($(id).value)); });
@@ -150,5 +162,5 @@
   $('stopAR').onclick = () => window.desktop.stopFx('ar');
   document.querySelectorAll('.openEffectsPanel').forEach(button => { button.onclick = () => window.desktop.openEffectsPanel(); });
   renderEffects(); renderAR();
-  window.desktop.getFxState?.().then(state => { if (state) { fx = { active: state.active || [] }; receivedAt = Date.now(); renderAR(); } });
+  window.desktop.getFxState?.().then(state => { if (state) { fx = { active: state.active || [] }; receivedAt = Date.now(); showSound(state.sound); renderAR(); } });
 })();

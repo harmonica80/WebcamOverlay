@@ -130,3 +130,16 @@ npm.cmd run build:portable
 第四次調整（同日）：新增 `src/hover.css`，在 `settings.html`、`quick-position.html`、`effects-panel.html` 最後載入，統一所有按鈕的 hover／focus 樣式。原因：`settings.css` 的 `button:hover{background:#edf4ff}` 也套用到藍色按鈕（`.primary`、`.active`），造成白字配淺底看不清。之後新增按鈕時，藍色按鈕請沿用 `.primary` 或 `.active` 類別，就會自動有正確的滑過樣式。
 
 **v0.3.4 已於 2026-12-03 發佈為正式版**（PR #17 合併到 main，由 `release.yml` 自動建置與發佈）；v0.3.3 沒有單獨發佈，內容包含在 v0.3.4。
+
+## 八、v0.3.5 測試版：特效音效（分支 `feature/fx-sound`）
+
+| 檔案 | 內容 |
+|---|---|
+| `src/sounds/*.ogg`、`src/sounds/SOURCES.md`（新增） | 32 個 CC0 錄音（Opus，約 3 MB），每個檔案的作者、連結、原檔名都在 SOURCES.md |
+| `src/fx-sound.js`（新增） | Web Audio 播放器 `FxSound`：`sync(list)` 開始／淡出、`event()` 配合畫面時機、`setVolume(volume, enabled)`。`SOUNDS.effects` 表決定每個特效用哪些檔案；沒列出的特效（shake、thermal、pixel、snow）與所有 AR 物件沒有聲音 |
+| `src/effects.js` | 新增 `hooks.onEvent(id, name, data)`：storm `flash`、crow `start`、fireworks `burst`、countdown `step`、question `pop` |
+| `src/overlay.js` / `overlay.html` | 載入 `fx-sound.js`；`applyFx()` 依 main 標記的 `sound: true` 只播放該視窗負責的特效 |
+| `src/main.js` | `config.sound`（預設開、60）；`fxPayloadFor()` 為每個特效標記 `sound`（同一特效只由第一個顯示它的視窗播放）；`setFxSound()` 與 IPC `fx-sound`；加上 `autoplay-policy=no-user-gesture-required` 讓攝影機視窗不需點擊就能發聲 |
+| `src/preload.js` | `setFxSound` |
+| `src/settings.html`、`settings-extra.css`、`effects-settings.js`、`effects-panel.*` | 「音效」開關與音量滑桿 |
+| `THIRD_PARTY_NOTICES.md` | 新增音效授權段落 |

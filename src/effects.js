@@ -42,6 +42,8 @@
       this.onFilterChange = hooks.onFilterChange || (() => {});
       this.getSource = hooks.getSource || (() => ({ source: null }));
       this.isMirrored = hooks.isMirrored || (() => false);
+      // Moments a sound can follow: storm flash, crow, firework, countdown step, question mark.
+      this.onEvent = hooks.onEvent || (() => {});
       this.items = new Map(); // id -> { start, until, leaving, st }
       this.frame = 0;
       this.small = document.createElement('canvas'); this.smallCtx = this.small.getContext('2d');
@@ -262,7 +264,7 @@
     draw_storm(ctx, w, h, now, st, k, age, item) {
       st.nextFlash ??= now + 250; st.flashAt ??= -1e9;
       if (now >= st.nextFlash && now < item.until - 400) {
-        st.flashAt = now; st.bolt = this.makeBolt(w, h);
+        st.flashAt = now; st.bolt = this.makeBolt(w, h); this.onEvent('storm', 'flash');
         st.nextFlash = now + rand(1300, 2600);
       }
       ctx.fillStyle = 'rgba(10, 15, 30, 0.22)'; ctx.fillRect(0, 0, w, h);
@@ -341,6 +343,7 @@
       if (!st.crow && now >= st.nextCrow) {
         const fromLeft = Math.random() < 0.5;
         st.crow = { start: now, duration: rand(2200, 3000), fromLeft, y: rand(0.08, 0.16) * h, size: rand(0.16, 0.2) * Math.min(w, h * 1.6) };
+        this.onEvent('crow', 'start');
       }
       const c = st.crow;
       if (!c) return;
@@ -408,7 +411,7 @@
       if (now >= st.next) {
         const hue = Math.round(rand(0, 360)), x = rand(0.15, 0.85) * w, y = rand(0.12, 0.45) * h, speed = rand(0.004, 0.007) * Math.min(w, h);
         const parts = Array.from({ length: 48 }, (_, i) => { const a = i / 48 * TAU + rand(-0.05, 0.05), v = speed * rand(0.7, 1.1); return { vx: Math.cos(a) * v, vy: Math.sin(a) * v }; });
-        st.bursts.push({ x, y, start: now, hue, parts });
+        st.bursts.push({ x, y, start: now, hue, parts }); this.onEvent('fireworks', 'burst');
         st.next = now + rand(350, 750);
       }
       ctx.save(); ctx.globalCompositeOperation = 'lighter';
@@ -493,6 +496,7 @@
     draw_countdown(ctx, w, h, now, st, k, age) {
       const step = Math.floor(age / 1000), t = (age % 1000) / 1000;
       if (step > 3) return;
+      if (st.step !== step) { st.step = step; this.onEvent('countdown', 'step', step); }
       const label = step < 3 ? String(3 - step) : '開始！';
       ctx.fillStyle = `rgba(10, 15, 30, ${step < 3 ? 0.35 : 0.2 * (1 - t)})`; ctx.fillRect(0, 0, w, h);
       const pop = step < 3 ? 1.5 - 0.5 * Math.min(1, t * 3) : 1 + 0.15 * t;
@@ -509,7 +513,7 @@
     draw_question(ctx, w, h, now, st) {
       st.marks ||= []; st.next ??= now;
       if (now >= st.next) {
-        st.marks.push({ x: rand(0.12, 0.88), y: rand(0.1, 0.4), s: rand(0.16, 0.24), born: now, tilt: rand(-0.35, 0.35) });
+        st.marks.push({ x: rand(0.12, 0.88), y: rand(0.1, 0.4), s: rand(0.16, 0.24), born: now, tilt: rand(-0.35, 0.35) }); this.onEvent('question', 'pop');
         st.next = now + rand(380, 650);
       }
       st.marks = st.marks.filter(m => now - m.born < 1700);
