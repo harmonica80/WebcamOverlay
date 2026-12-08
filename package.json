@@ -1,7 +1,7 @@
 {
   "name": "webcam-overlay",
   "version": "0.3.4",
-  "description": "Portable dual webcam overlay for Windows",
+  "description": "Portable dual webcam overlay for Windows and macOS",
   "main": "src/main.js",
   "author": "Webcam Overlay",
   "license": "GPL-3.0-only",
@@ -10,7 +10,8 @@
     "postinstall": "node scripts/sync-vendor.js && node scripts/fetch-models.js --optional",
     "fetch-models": "node scripts/fetch-models.js",
     "test": "node --test scripts/test-settings-persistence.js scripts/test-source-lifecycle.js scripts/test-matte-refiner.js scripts/test-overlay-recovery.js scripts/test-decoration.js scripts/test-main-helpers.js",
-    "build:portable": "node scripts/sync-vendor.js && node scripts/fetch-models.js && node scripts/generate-icons.js && electron-builder --win portable --x64"
+    "build:portable": "node scripts/sync-vendor.js && node scripts/fetch-models.js && node scripts/generate-icons.js && electron-builder --win portable --x64",
+    "build:mac": "node scripts/sync-vendor.js && node scripts/fetch-models.js && node scripts/generate-icons.js && electron-builder --mac zip --arm64 --x64"
   },
   "devDependencies": {
     "@mediapipe/tasks-vision": "1.2.2",
@@ -46,6 +47,19 @@
     },
     "portable": {
       "artifactName": "WebcamOverlay-Portable-${version}.exe"
+    },
+    "mac": {
+      "icon": "build/app-icon-mac.png",
+      "category": "public.app-category.education",
+      "target": [
+        "zip"
+      ],
+      "identity": null,
+      "hardenedRuntime": false,
+      "extendInfo": {
+        "NSCameraUsageDescription": "WebcamOverlay 需要使用攝影機，才能在螢幕上顯示浮動的攝影機畫面。"
+      },
+      "artifactName": "WebcamOverlay-mac-${arch}-${version}.${ext}"
     }
   }
 }

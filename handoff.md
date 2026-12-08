@@ -130,3 +130,11 @@ npm.cmd run build:portable
 第四次調整（同日）：新增 `src/hover.css`，在 `settings.html`、`quick-position.html`、`effects-panel.html` 最後載入，統一所有按鈕的 hover／focus 樣式。原因：`settings.css` 的 `button:hover{background:#edf4ff}` 也套用到藍色按鈕（`.primary`、`.active`），造成白字配淺底看不清。之後新增按鈕時，藍色按鈕請沿用 `.primary` 或 `.active` 類別，就會自動有正確的滑過樣式。
 
 **v0.3.4 已於 2026-12-03 發佈為正式版**（PR #17 合併到 main，由 `release.yml` 自動建置與發佈）；v0.3.3 沒有單獨發佈，內容包含在 v0.3.4。
+
+## macOS 測試版（test1，2026-12-08，Claude）
+
+- `src/main.js`：新增 `IS_MAC`。macOS 打包後設定檔一律存在 `~/Library/Application Support/WebcamOverlay/settings.json`（不寫入 .app 內）；啟動時以 `systemPreferences.askForMediaAccess('camera')` 要求攝影機權限；overlay 視窗在 macOS 設 `hasShadow:false`；macOS 專用選單（App 名稱選單、⌘Q、⌘W、⌘,）；Dock 點擊開啟設定；更新檢查在 macOS 指向 Release 頁面而非 .exe。
+- 全域快速鍵維持原樣（使用者決定 Mac 版暫不調整）。
+- `package.json`：新增 `build.mac`（zip、未簽章、Info.plist `NSCameraUsageDescription`）與 `npm run build:mac`。
+- `scripts/generate-icons.js`：另產生 1024×1024 的 `build/app-icon-mac.png` 給 macOS 圖示使用。
+- Windows 版行為不變；`npm test` 46 項全數通過。
