@@ -1,4 +1,5 @@
-const { app, BrowserWindow, ipcMain, globalShortcut, screen, session, Tray, Menu, nativeImage, shell, dialog, net } = require('electron');
+const { app, BrowserWindow, ipcMain, globalShortcut, screen, session, Tray, Menu, nativeImage, shell, dialog, net, systemPreferences } = require('electron');
+const IS_MAC = process.platform === 'darwin';
 const fs = require('fs');
 const path = require('path');
 // Chromium currently ignores WebGPU powerPreference on Windows.
@@ -51,6 +52,13 @@ const defaults = {
 let cachedConfigPath;
 function configPath() {
   if (cachedConfigPath) return cachedConfigPath;
+  // macOS：執行檔位於 .app 套件內，寫入會破壞簽章；一律改存使用者資料夾
+  // （~/Library/Application Support/WebcamOverlay）。
+  if (IS_MAC && app.isPackaged) {
+    const dir = app.getPath('userData');
+    fs.mkdirSync(dir, { recursive: true });
+    return (cachedConfigPath = path.join(dir, 'settings.json'));
+  }
   // electron-builder 的 portable 啟動器會把應用程式解壓到暫存目錄；
   // PORTABLE_EXECUTABLE_DIR 才是使用者實際存放 EXE 的固定位置。
   const portableDirectory = process.env.PORTABLE_EXECUTABLE_DIR;
@@ -142,6 +150,8 @@ function createOverlay(index) {
     minWidth: 180, minHeight: 101,
     frame: false, transparent: true, backgroundColor: '#00000000',
     alwaysOnTop: true, skipTaskbar: true, show: false,
+    // macOS 會替透明視窗加上方形系統陰影，圓形／圓角外框改由 CSS 自行繪製。
+    hasShadow: !IS_MAC,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   win.setResizable(false);
@@ -391,11 +401,44 @@ async function checkForUpdates() {
       latestVersion,
       updateAvailable: comparison > 0,
       versionRelation: comparison > 0 ? 'remote-newer' : comparison < 0 ? 'local-newer' : 'same',
-      downloadUrl: `https://github.com/harmonica80/WebcamOverlay/releases/download/v${latestVersion}/WebcamOverlay-Portable-${latestVersion}.exe`
+      downloadUrl: IS_MAC
+        ? `https://github.com/harmonica80/WebcamOverlay/releases/tag/v${latestVersion}`
+        : `https://github.com/harmonica80/WebcamOverlay/releases/download/v${latestVersion}/WebcamOverlay-Portable-${latestVersion}.exe`
     };
   } catch {
     return { ok: false, currentVersion, message: '目前無法連線至 GitHub 檢查新版本。' };
   }
+}
+
+// macOS 選單：第一個選單固定為 App 名稱，快速鍵使用 ⌘。
+function macMenuTemplate(sendUpdateResult) {
+  return [
+    { label: app.name, submenu: [
+      { label: '關於 WebcamOverlay', role: 'about' },
+      { label: '檢查新版本', click: sendUpdateResult },
+      { type: 'separator' },
+      { label: '設定…', accelerator: 'Command+,', click: createSettings },
+      { type: 'separator' },
+      { label: '隱藏 WebcamOverlay', role: 'hide' },
+      { label: '隱藏其他', role: 'hideOthers' },
+      { label: '全部顯示', role: 'unhide' },
+      { type: 'separator' },
+      { label: '結束 WebcamOverlay', accelerator: 'Command+Q', click: () => { app.isQuiting = true; app.quit(); } }
+    ] },
+    { label: '編輯', submenu: [
+      { label: '復原', role: 'undo' }, { label: '重做', role: 'redo' }, { type: 'separator' },
+      { label: '剪下', role: 'cut' }, { label: '複製', role: 'copy' }, { label: '貼上', role: 'paste' }, { label: '全選', role: 'selectAll' }
+    ] },
+    { label: '檢視', submenu: [
+      { label: '實際大小', role: 'resetZoom' }, { label: '放大', role: 'zoomIn' }, { label: '縮小', role: 'zoomOut' }
+    ] },
+    { label: '視窗', submenu: [
+      { label: '最小化', role: 'minimize' }, { label: '關閉', accelerator: 'Command+W', role: 'close' }
+    ] },
+    { label: '說明', submenu: [
+      { label: '開發者網站', click: () => shell.openExternal('https://harmonica80.blogspot.com/') }
+    ] }
+  ];
 }
 
 function createApplicationMenu() {
@@ -404,6 +447,7 @@ function createApplicationMenu() {
     const result = await checkForUpdates();
     settingsWindow?.webContents.send('update-check-result', result);
   };
+  if (IS_MAC) { Menu.setApplicationMenu(Menu.buildFromTemplate(macMenuTemplate(sendUpdateResult))); return; }
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: '檔案', submenu: [
       { label: '關閉設定視窗', accelerator: 'Ctrl+W', role: 'close' },
@@ -675,7 +719,7 @@ function setEffectsPanelCollapsed(collapsed) {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray-icon.png')).resize({ width: 16, height: 16 });
+  const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray-icon.png')).resize({ width: IS_MAC ? 18 : 16, height: IS_MAC ? 18 : 16 });
   tray = new Tray(icon);
   tray.setToolTip('Webcam Overlay');
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -821,7 +865,11 @@ app.on('web-contents-created', (_event, contents) => {
   contents.on('will-navigate', (event, url) => { if (!url.startsWith('file:')) event.preventDefault(); });
 });
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
+  // macOS 需先取得系統的攝影機授權，否則 getUserMedia 會失敗。
+  if (IS_MAC) {
+    try { await systemPreferences.askForMediaAccess('camera'); } catch {}
+  }
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media');
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(permission === 'media'));
   config = loadConfig();
@@ -841,6 +889,7 @@ app.whenReady().then(() => {
 }
 
 app.on('window-all-closed', () => app.quit());
+app.on('activate', () => { if (IS_MAC && app.isReady()) createSettings(); });
 app.on('before-quit', () => { shuttingDown = true; overlayHealth.forEach(h => clearTimeout(h.pending)); });
 app.on('child-process-gone', (_event, details) => {
   if (details.type === 'GPU') { diagnostic('gpu-process-gone', { reason: details.reason, exitCode: details.exitCode }); [0, 1].forEach(i => requestOverlayRecovery(i, 'gpu-process-gone')); }
