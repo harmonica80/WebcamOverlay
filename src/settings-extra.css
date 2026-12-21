@@ -62,3 +62,12 @@
 .fxChevron{width:9px;height:9px;margin:0 2px 4px 4px;border-right:2px solid #52657e;border-bottom:2px solid #52657e;transform:rotate(45deg);transition:transform .15s}
 .fxGroup.open .fxChevron{margin-bottom:-4px;transform:rotate(-135deg)}
 .fxGroup .effectGrid{padding:12px}
+/* effect sounds */
+.soundRow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.soundToggle{display:flex;align-items:center;gap:8px;font-weight:700;font-size:14px}
+.soundToggle input{width:18px;height:18px;accent-color:#2463dc}
+.soundVolume{display:flex;align-items:center;gap:10px;font-weight:700;font-size:14px}
+.soundVolume input{width:180px;accent-color:#2463dc}
+.soundVolume input:disabled{opacity:.45}
+.soundHint{margin:-4px 0 6px 78px}
+@media(max-width:650px){.soundHint{margin-left:0}}

@@ -46,6 +46,7 @@ function setup() {
   sandbox.window.Matting = { RVMMatting: engine('rvm'), PPMatting: engine('pp'), TasksSegmenter: engine('tasks') };
   // Effects and AR layers: record commands only.
   sandbox.layerCalls = [];
+  sandbox.FxSound = class {sync(){} setVolume(){} event(){} };
   const layer = kind => class { constructor() { this.kind = kind; } set(...args) { sandbox.layerCalls.push([kind, 'set', ...args]); } stop() { sandbox.layerCalls.push([kind, 'stop']); } filterFor() { return ''; } transformFor() { return ''; } drawBehind() {} };
   sandbox.CameraEffects = { EffectsLayer: layer('effects') };
   sandbox.CameraAR = { ARLayer: layer('ar') };

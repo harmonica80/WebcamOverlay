@@ -37,7 +37,7 @@ test('model output check detects invalid values that would blank the matte',()=>
 
 function loadEffects(displayMode,activeSingleSource=0){
   const sent=[[],[]],settings=[],timers=[];
-  const c={displayMode,activeSingleSource,Date,Math,Number,Array,Object,String,Infinity,
+  const c={defaults:{sound:{enabled:true,volume:60}},config:{},displayMode,activeSingleSource,Date,Math,Number,Array,Object,String,Infinity,
     setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout:()=>{},
     overlays:[0,1].map(i=>({isDestroyed:()=>false,webContents:{send:(ch,data)=>sent[i].push(data)}})),
     settingsWindow:{isDestroyed:()=>false,webContents:{send:(ch,data)=>settings.push(data)}},effectsPanelWindow:null};
@@ -80,4 +80,33 @@ test('timed effects end by themselves and the countdown is always short',()=>{
   timers.at(-1).fn();assert.deepEqual(J(sent[0].at(-1).effects),[]);
   run("setFxParams({size:999,offset:-80,bigScale:'x'})");
   assert.deepEqual({...sent[0].at(-1).params},{size:200,offset:-50,bigScale:1.6});
+});
+
+test('studio reactions stop once, sound goes to one window and shoulder pets replace each other',()=>{
+  const {run,sent,timers}=loadEffects(2);
+  for(const [id,ms] of [['clap',4100],['like',2600],['crow',3600],['breeze',8000]]){
+    run("toggleFx({kind:'effects',id:'"+id+"',target:'both',duration:-1})");
+    assert.equal(timers.at(-1).ms,ms);
+    assert.deepEqual(sent.map(x=>x.at(-1).effects[0].sound),[true,false]);
+    timers.at(-1).fn();
+  }
+  for(const id of ['bird','loading','dragon'])run("toggleFx({kind:'ar',id:'"+id+"',target:'1',duration:0})");
+  assert.deepEqual(ids(sent[0].at(-1).ar),['loading','dragon']);
+});
+
+test('0.3.7 single-play reactions keep enough time for the audio and paper reveal',()=>{
+  const {run,timers,sent}=loadEffects(2);
+  for(const [id,ms] of [['clap',4100],['tear',3500],['koi',4600]]){
+    run("toggleFx({kind:'effects',id:'"+id+"',target:'both',duration:0})");
+    assert.equal(timers.at(-1).ms,ms);
+    timers.at(-1).fn();
+    assert.deepEqual(ids(sent[0].at(-1).effects),[]);
+  }
+});
+test('wig swaps leave face accessories in place',()=>{
+  const {run,sent}=loadEffects(1);
+  for(const id of ['afro','shades','longhair']){
+    run("toggleFx({kind:'ar',id:'"+id+"',target:'1',duration:0})");
+  }
+  assert.deepEqual(ids(sent[0].at(-1).ar).sort(),['longhair','shades']);
 });

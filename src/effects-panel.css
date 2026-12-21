@@ -25,3 +25,9 @@ section{margin-top:0}
 #fxStopAll{height:30px;padding:0 10px;border:1px solid #d8a1a1;border-radius:7px;background:#fff;color:#b3261e;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
 #fxStopAll:hover{background:#fff3f2}
 footer{margin-top:0}
+.soundRow{display:flex;align-items:center;gap:8px;min-height:28px;padding:0 2px;font-size:12.5px;font-weight:700;color:#334155}
+.soundToggle{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.soundToggle input{width:16px;height:16px;accent-color:#2463dc;margin:0}
+.soundRow input[type=range]{flex:1;min-width:0;accent-color:#2463dc}
+.soundRow input[type=range]:disabled{opacity:.45}
+#fxSoundVolumeValue{width:26px;text-align:right;color:#52657e}

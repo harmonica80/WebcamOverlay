@@ -1,15 +1,17 @@
-# Windows 雙攝影機浮動顯示工具
+# WebcamOverlay 雙攝影機浮動顯示工具
 
-免安裝、可攜式的 Windows 雙攝影機浮動顯示工具。解壓縮後即可執行，不需要安裝驅動程式或背景服務。
+## v0.3.8 下載
 
-## v0.3.4 攝影機特效與 AR 效果
+[Windows 免安裝版](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.8/WebcamOverlay-Portable-0.3.8.exe) · [Mac Apple Silicon](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.8/WebcamOverlay-mac-arm64-0.3.8.zip) · [Mac Intel](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.8/WebcamOverlay-mac-x64-0.3.8.zip) · [版本說明與 SHA-256](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.8)
 
-[下載 v0.3.4 免安裝版（Windows EXE）](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.4/WebcamOverlay-Portable-0.3.4.exe) · [版本說明與 SHA-256 校驗碼](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.4)
+- Windows 64 位元請下載 WebcamOverlay-Portable-0.3.8.exe。關閉舊版後把 EXE 放進原資料夾，保留旁邊的 Data。
+- Mac 請從「關於這台 Mac」查看晶片。Apple Silicon 選 arm64，Intel 選 x64。解壓縮後將 WebcamOverlay 拖進「應用程式」。首次使用請允許攝影機權限。可從選單列圖示開啟設定，偏好設定存在使用者的「應用程式支援」資料夾。
+- Windows 未做發行者簽章。Mac 僅使用本機簽章，未經 Apple 開發者簽章與公證，系統可能阻擋開啟。請先比對 SHA256SUMS.txt 並確認來源。Mac 實體雙鏡頭、全螢幕置頂和長時間使用仍待實機驗證。
 
-關閉舊版後，將新版 EXE 放在原資料夾執行，並保留旁邊的 Data 資料夾。
+## 攝影機特效與 AR
 
-- **攝影機特效（25 種）**：綜藝效果、動畫、畫面濾鏡、天氣氛圍四類，點一下立即播放、再點一下停止，可同時播放多個。
-- **AR 效果（37 種）**：偵測臉部後在頭部、臉部、身體戴上物件，另有大頭公仔等綜藝效果，物件會跟著臉移動。
+- **攝影機特效（34 種）**：綜藝效果、動畫、畫面濾鏡、天氣氛圍四類，點一下立即播放、再點一下停止，可同時播放多個。
+- **AR 效果（44 種）**：偵測臉部後在頭部、臉部、身體戴上物件，另有大頭公仔等綜藝效果，物件會跟著臉移動。
 - **「特效與 AR」小視窗**：置頂的小視窗，用頁籤切換特效與 AR；快速鍵 Ctrl + Alt + E。
 - 特效、AR、畫面與背景、節慶裝飾預設只套用到攝影機 1；按鈕滑過樣式更清楚。
 

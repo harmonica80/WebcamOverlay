@@ -41,6 +41,7 @@ function enhanceSelect(select){
   select.insertAdjacentElement('afterend',wrapper);
 
   const control={
+    menu,
     close(){
       menu.hidden=true;
       wrapper.classList.remove('open');
@@ -101,7 +102,7 @@ const targetControl=enhanceSelect(target),durationControl=enhanceSelect(duration
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.customSelect'))customSelectControls.forEach(control=>control.close());});
 const ui={tab:'effects',cat:'all',area:'head'};
 let fx={active:[],params:null},receivedAt=Date.now(),noticeTimer=0,notice='';
-const seconds=()=>({'5':5,'10':10,'30':30,forever:0}[duration.value]??5);
+const seconds=()=>ui.tab==='ar'&&duration.value==='once'?5:({once:-1,'5':5,'10':10,'30':30,forever:0}[duration.value]??5);
 const activeOf=(kind,id)=>fx.active.find(e=>e.kind===kind&&e.id===id);
 function leftLabel(entry){
   if(entry.remaining<0)return '∞';
@@ -151,6 +152,9 @@ function paintActive(){
 function paintTab(){
   customSelectControls.forEach(control=>control.close());
   document.querySelectorAll('.fxTabs button').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.tab===ui.tab)));
+  duration.options[0].textContent=ui.tab==='ar'?'試戴 5 秒':'播放一次';
+  durationControl.menu?.querySelector('[data-value=once]')?.replaceChildren(duration.options[0].textContent);
+  durationControl.sync();
   $('durationTitle').textContent=ui.tab==='effects'?'播放時間':'配戴時間';
   renderCats();renderGrid();
 }
@@ -167,8 +171,21 @@ function paintCollapsed(next){
   const t=$('toggleCollapse');t.textContent=collapsed?'▾':'−';t.title=collapsed?'展開':'折疊';t.setAttribute('aria-label',t.title);
 }
 $('toggleCollapse').onclick=()=>{paintCollapsed(!collapsed);window.desktop.setEffectsPanelCollapsed(collapsed);};
+
+// Effect sound on/off and volume (saved by main, shared with the other window).
+const soundOn = $('fxSoundOn'), soundVolume = $('fxSoundVolume'), soundValue = $('fxSoundVolumeValue');
+const sendSound = () => { soundValue.textContent = soundVolume.value; soundVolume.disabled = !soundOn.checked; window.desktop.setFxSound({ enabled: soundOn.checked, volume: Number(soundVolume.value) }); };
+soundOn.addEventListener('change', sendSound);
+soundVolume.addEventListener('input', sendSound);
+const showSound = sound => {
+  if (!sound) return;
+  soundOn.checked = sound.enabled !== false;
+  if (document.activeElement !== soundVolume) soundVolume.value = sound.volume;
+  soundValue.textContent = soundVolume.value; soundVolume.disabled = !soundOn.checked;
+};
 function takeState(state){
   if(!state)return;
+  showSound(state.sound);
   fx={active:state.active||[],params:state.params};receivedAt=Date.now();
   if(state.notice){
     notice=state.notice.text||'';clearTimeout(noticeTimer);
@@ -181,7 +198,7 @@ window.desktop.getEffectsPanelState().then(saved=>{
   if(saved){
     ui.tab=saved.tab==='ar'?'ar':'effects';
     target.value=['1','2','both'].includes(saved.fxTarget)?saved.fxTarget:'1';
-    duration.value=['5','10','30','forever'].includes(saved.duration)?saved.duration:'5';
+    duration.value=['once','5','10','30','forever'].includes(saved.duration)?saved.duration:'5';
     $('alwaysOnTop').checked=saved.alwaysOnTop!==false;
     paintCollapsed(saved.collapsed===true);
   }

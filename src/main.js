@@ -3,6 +3,8 @@ const fs = require('fs');
 const path = require('path');
 // Chromium currently ignores WebGPU powerPreference on Windows.
 app.commandLine.appendSwitch('force_high_performance_gpu');
+// Effect sounds start from the camera windows without a click in them.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let settingsWindow;
 let quickPositionWindow;
@@ -44,6 +46,7 @@ const defaults = {
   sourceOptions: [],
   decorations: [{ enabled: false }, { enabled: false }],
   quickPanel: { bounds: { width: QUICK_PANEL_WIDTH, height: QUICK_PANEL_SINGLE_HEIGHT }, alwaysOnTop: true, mode: 'single', sourceIndex: 0, collapsed: false },
+  sound: { enabled: true, volume: 60 },
   effectsPanel: { bounds: { width: EFFECTS_PANEL_WIDTH, height: EFFECTS_PANEL_HEIGHT }, alwaysOnTop: true, collapsed: false, tab: 'effects', fxTarget: '1', duration: '5' },
   hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S', effects: 'Ctrl+Alt+E' }
 };
@@ -51,6 +54,7 @@ const defaults = {
 let cachedConfigPath;
 function configPath() {
   if (cachedConfigPath) return cachedConfigPath;
+  if (process.platform === 'darwin') return (cachedConfigPath = path.join(app.getPath('userData'), 'settings.json'));
   // electron-builder 的 portable 啟動器會把應用程式解壓到暫存目錄；
   // PORTABLE_EXECUTABLE_DIR 才是使用者實際存放 EXE 的固定位置。
   const portableDirectory = process.env.PORTABLE_EXECUTABLE_DIR;
@@ -391,7 +395,9 @@ async function checkForUpdates() {
       latestVersion,
       updateAvailable: comparison > 0,
       versionRelation: comparison > 0 ? 'remote-newer' : comparison < 0 ? 'local-newer' : 'same',
-      downloadUrl: `https://github.com/harmonica80/WebcamOverlay/releases/download/v${latestVersion}/WebcamOverlay-Portable-${latestVersion}.exe`
+      downloadUrl: process.platform === 'darwin'
+        ? `https://github.com/harmonica80/WebcamOverlay/releases/download/v${latestVersion}/WebcamOverlay-mac-${process.arch}-${latestVersion}.zip`
+        : `https://github.com/harmonica80/WebcamOverlay/releases/download/v${latestVersion}/WebcamOverlay-Portable-${latestVersion}.exe`
     };
   } catch {
     return { ok: false, currentVersion, message: '目前無法連線至 GitHub 檢查新版本。' };
@@ -405,24 +411,25 @@ function createApplicationMenu() {
     settingsWindow?.webContents.send('update-check-result', result);
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
+    ...(process.platform === 'darwin' ? [{role:'appMenu'}] : []),
     { label: '檔案', submenu: [
-      { label: '關閉設定視窗', accelerator: 'Ctrl+W', role: 'close' },
+      { label: '關閉設定視窗', accelerator: 'CmdOrCtrl+W', role: 'close' },
       { type: 'separator' },
-      { label: '結束程式', accelerator: 'Alt+F4', click: () => { app.isQuiting = true; app.quit(); } }
+      { label: '結束程式', accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Alt+F4', click: () => { app.isQuiting = true; app.quit(); } }
     ] },
     { label: '編輯', submenu: [
-      { label: '復原', accelerator: 'Ctrl+Z', role: 'undo' },
-      { label: '重做', accelerator: 'Ctrl+Y', role: 'redo' },
+      { label: '復原', accelerator: 'CmdOrCtrl+Z', role: 'undo' },
+      { label: '重做', accelerator: 'CmdOrCtrl+Y', role: 'redo' },
       { type: 'separator' },
-      { label: '剪下', accelerator: 'Ctrl+X', role: 'cut' },
-      { label: '複製', accelerator: 'Ctrl+C', role: 'copy' },
-      { label: '貼上', accelerator: 'Ctrl+V', role: 'paste' },
-      { label: '全選', accelerator: 'Ctrl+A', role: 'selectAll' }
+      { label: '剪下', accelerator: 'CmdOrCtrl+X', role: 'cut' },
+      { label: '複製', accelerator: 'CmdOrCtrl+C', role: 'copy' },
+      { label: '貼上', accelerator: 'CmdOrCtrl+V', role: 'paste' },
+      { label: '全選', accelerator: 'CmdOrCtrl+A', role: 'selectAll' }
     ] },
     { label: '檢視', submenu: [
-      { label: '實際大小', accelerator: 'Ctrl+0', role: 'resetZoom' },
-      { label: '放大', accelerator: 'Ctrl+Plus', role: 'zoomIn' },
-      { label: '縮小', accelerator: 'Ctrl+-', role: 'zoomOut' },
+      { label: '實際大小', accelerator: 'CmdOrCtrl+0', role: 'resetZoom' },
+      { label: '放大', accelerator: 'CmdOrCtrl+Plus', role: 'zoomIn' },
+      { label: '縮小', accelerator: 'CmdOrCtrl+-', role: 'zoomOut' },
       { type: 'separator' },
       { label: '切換全螢幕', accelerator: 'F11', role: 'togglefullscreen' }
     ] },
@@ -459,14 +466,14 @@ const isControlWindow = event => isSettings(event) || isQuickPanel(event) || isE
 // Camera effects / AR. Main keeps the list of what is running; the settings window and
 // the effects panel toggle single items, and each visible camera window is sent the
 // items meant for the source it shows, with the time left. Nothing is saved.
-const EFFECT_IDS = ['bw', 'sepia', 'film', 'vhs', 'night', 'thermal', 'pixel', 'spot', 'rain', 'snow', 'storm', 'fog', 'sakura', 'leaves', 'crow', 'hearts', 'confetti', 'fireworks', 'bubbles', 'stars', 'speed', 'awkward', 'shake', 'countdown', 'question'];
+const EFFECT_IDS = ['bw', 'sepia', 'film', 'vhs', 'night', 'thermal', 'pixel', 'spot', 'rain', 'snow', 'storm', 'fog', 'sakura', 'leaves', 'crow', 'hearts', 'confetti', 'fireworks', 'bubbles', 'stars', 'speed', 'awkward', 'shake', 'countdown', 'question', 'clap', 'like', 'koi', 'sun', 'breeze', 'guest', 'ghost', 'tear', 'rainbow'];
 // Effects that end by themselves: seconds at most.
-const EFFECT_ONE_SHOT = { countdown: 4 };
+const EFFECT_ONE_SHOT = { countdown: 4, crow: 3.6, clap: 4.1, like: 2.6, koi: 4.6, guest: 4.5, ghost: 3.5, tear: 3.5 };
 const AR_ITEMS = {
-  head: ['party', 'tophat', 'afro', 'longhair', 'crown', 'catears', 'bunny', 'santa', 'chef', 'halo', 'wizard', 'grad'],
-  face: ['mask', 'shades', 'mustache', 'clown', 'heartglasses', 'round', 'pirate', 'blush', 'whiskers', 'pig', 'groucho'],
-  body: ['bowtie', 'scarf', 'medal', 'tie', 'lei', 'sash', 'wings'],
-  fun: ['bighead', 'fire', 'cloud', 'dizzy', 'heartring', 'bulb', 'steam']
+  head: ['party', 'tophat', 'afro', 'longhair', 'crown', 'catears', 'bunny', 'santa', 'chef', 'halo', 'wizard', 'grad', 'sprout'],
+  face: ['mask', 'shades', 'mustache', 'clown', 'heartglasses', 'round', 'pirate', 'blush', 'whiskers', 'pig', 'groucho', 'starframes'],
+  body: ['bowtie', 'scarf', 'medal', 'tie', 'lei', 'sash', 'wings', 'bird', 'dragon'],
+  fun: ['bighead', 'fire', 'cloud', 'dizzy', 'heartring', 'bulb', 'steam', 'loading', 'galaxy', 'power']
 };
 const AR_AREA = Object.fromEntries(Object.entries(AR_ITEMS).flatMap(([area, ids]) => ids.map(id => [id, area])));
 const fxActive = new Map(); // "kind:id" -> { kind, id, target, until, timer }
@@ -476,14 +483,25 @@ const FX_NOT_SHOWN = '所選的攝影機目前沒有顯示，請確認「顯示�
 function visibleOverlayIndexes() { return displayMode === 2 ? [0, 1] : displayMode === 1 ? [0] : []; }
 const fxRemaining = entry => (entry.until === Infinity ? -1 : Math.max(0, entry.until - Date.now()));
 const fxSlots = target => (target === 'both' ? [0, 1] : [Number(target) - 1]);
+const fxSound = () => ({ ...defaults.sound, ...config.sound });
 function fxPayloadFor(index) {
-  if (!visibleOverlayIndexes().includes(index)) return { effects: [], ar: [], params: fxParams };
+  const sound = fxSound();
+  if (!visibleOverlayIndexes().includes(index)) return { effects: [], ar: [], params: fxParams, sound };
   const slot = sourceForOverlay(index);
-  const pick = kind => [...fxActive.values()].filter(e => e.kind === kind && fxSlots(e.target).includes(slot)).map(e => ({ id: e.id, remaining: fxRemaining(e) }));
-  return { effects: pick('effects'), ar: pick('ar'), params: fxParams };
+  // An effect shown in both camera windows is heard once: from the first window showing it.
+  const soundFrom = entry => visibleOverlayIndexes().find(i => fxSlots(entry.target).includes(sourceForOverlay(i)));
+  const pick = kind => [...fxActive.values()].filter(e => e.kind === kind && fxSlots(e.target).includes(slot)).map(e => ({ id: e.id, remaining: fxRemaining(e), sound: soundFrom(e) === index }));
+  return { effects: pick('effects'), ar: pick('ar'), params: fxParams, sound };
 }
 function fxState(notice) {
-  return { active: [...fxActive.values()].map(e => ({ kind: e.kind, id: e.id, target: e.target, remaining: fxRemaining(e) })), params: fxParams, notice };
+  return { active: [...fxActive.values()].map(e => ({ kind: e.kind, id: e.id, target: e.target, remaining: fxRemaining(e) })), params: fxParams, sound: fxSound(), notice };
+}
+function setFxSound(raw) {
+  if (!raw || typeof raw !== 'object') return;
+  const current = fxSound(), volume = Number(raw.volume);
+  config.sound = { enabled: typeof raw.enabled === 'boolean' ? raw.enabled : current.enabled, volume: Number.isFinite(volume) ? Math.round(Math.max(0, Math.min(100, volume))) : current.volume };
+  scheduleSave();
+  broadcastFx();
 }
 function broadcastFx(notice) {
   sendToOverlays('fx-apply', fxPayloadFor);
@@ -514,6 +532,7 @@ function toggleFx(raw) {
   }
   let seconds = Math.max(0, Math.min(600, Number(raw.duration) || 0));
   if (kind === 'effects' && EFFECT_ONE_SHOT[id]) seconds = seconds > 0 ? Math.min(seconds, EFFECT_ONE_SHOT[id]) : EFFECT_ONE_SHOT[id];
+  if (Number(raw.duration) === -1) seconds = kind === 'effects' ? (EFFECT_ONE_SHOT[id] || ({ breeze: 8, rainbow: 6, sun: 6, shake: 1, speed: 1.5, question: 2.5, awkward: 3 }[id] || 5)) : 5;
   const entry = { kind, id, target, until: seconds > 0 ? Date.now() + seconds * 1000 : Infinity };
   if (seconds > 0) entry.timer = setTimeout(() => { if (fxActive.get(key) === entry) { fxActive.delete(key); broadcastFx(); } }, seconds * 1000);
   fxActive.set(key, entry);
@@ -841,13 +860,13 @@ app.whenReady().then(() => {
 }
 
 app.on('window-all-closed', () => app.quit());
-app.on('before-quit', () => { shuttingDown = true; overlayHealth.forEach(h => clearTimeout(h.pending)); });
+app.on('before-quit', () => { app.isQuiting = true; shuttingDown = true; overlayHealth.forEach(h => clearTimeout(h.pending)); });
 app.on('child-process-gone', (_event, details) => {
   if (details.type === 'GPU') { diagnostic('gpu-process-gone', { reason: details.reason, exitCode: details.exitCode }); [0, 1].forEach(i => requestOverlayRecovery(i, 'gpu-process-gone')); }
 });
 app.on('will-quit', () => { saveConfig(); globalShortcut.unregisterAll(); });
 app.on('browser-window-blur', ensureAllOverlaysVisible);
-app.on('activate', ensureAllOverlaysVisible);
+app.on('activate', () => { if (process.platform === 'darwin' && config && !settingsWindow?.isVisible()) createSettings(); ensureAllOverlaysVisible(); });
 
 ipcMain.on('overlay-health', (event, data) => {
   const index = overlays.findIndex(w => w && !w.isDestroyed() && w.webContents === event.sender);
@@ -992,6 +1011,7 @@ ipcMain.on('overlay-click', event => { if (isOverlay(event)) swapSources(); });
 ipcMain.on('fx-toggle', (event, raw) => { if (isControlWindow(event)) toggleFx(raw); });
 ipcMain.on('fx-stop', (event, kind) => { if (isControlWindow(event)) stopFx(['effects', 'ar'].includes(kind) ? kind : 'all'); });
 ipcMain.on('fx-params', (event, raw) => { if (isControlWindow(event)) setFxParams(raw); });
+ipcMain.on('fx-sound', (event, raw) => { if (isControlWindow(event)) setFxSound(raw); });
 ipcMain.handle('get-fx-state', event => {
   const index = overlays.findIndex(w => w && !w.isDestroyed() && w.webContents === event.sender);
   if (index >= 0) return fxPayloadFor(index);
@@ -1010,7 +1030,7 @@ ipcMain.on('set-effects-panel-top', (event, enabled) => {
 ipcMain.handle('get-effects-panel-state', event => (isEffectsPanel(event) ? { ...defaults.effectsPanel, ...config.effectsPanel, displayMode } : null));
 ipcMain.on('save-effects-panel-state', (event, data) => {
   if (!isEffectsPanel(event) || !data) return;
-  const durations = ['5', '10', '30', 'forever'];
+  const durations = ['once', '5', '10', '30', 'forever'];
   config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, tab: data.tab === 'ar' ? 'ar' : 'effects', fxTarget: ['1', '2', 'both'].includes(data.target) ? data.target : '1', duration: durations.includes(data.duration) ? data.duration : '5' };
   scheduleSave();
 });

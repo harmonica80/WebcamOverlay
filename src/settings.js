@@ -160,7 +160,7 @@ async function detect() {
       ?`找到 ${devices.length} 個攝影機來源。`
       :state?.sources?.some(Boolean)
         ?'目前無法重新偵測，已保留原有攝影機來源。'
-        :'無法取得攝影機清單，請檢查 Windows 攝影機權限。';
+        :'無法取得攝影機清單，請檢查系統的攝影機權限。';
   }
 }
 function paintMode(mode){document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',Number(b.dataset.mode)===mode));}

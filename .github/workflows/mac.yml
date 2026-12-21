@@ -1,0 +1,50 @@
+name: macOS packages
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/desktop-*']
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [arm64, x64]
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:mac -- --${{ matrix.arch }}
+      - name: Check architecture and camera access description, sign and archive
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -eu
+          app=$(find release -maxdepth 2 -name WebcamOverlay.app -print -quit)
+          version=$(node -p 'require("./package.json").version')
+          cpu=$ARCH
+          if [ "$ARCH" = x64 ]; then cpu=x86_64; fi
+          test "$(lipo -archs "$app/Contents/MacOS/WebcamOverlay")" = "$cpu"
+          test -n "$(plutil -extract NSCameraUsageDescription raw "$app/Contents/Info.plist")"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$version"
+          test -s "$app/Contents/Resources/app.asar"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          archive="release/WebcamOverlay-mac-$ARCH-$version.zip"
+          ditto -c -k --keepParent "$app" "$archive"
+          unzip -tq "$archive"
+          shasum -a 256 "$archive"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-${{ matrix.arch }}
+          path: release/WebcamOverlay-mac-*.zip
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

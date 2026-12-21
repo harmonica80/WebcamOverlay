@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),{spawn,execFileSync}=require('child_process'),assert=require('assert/strict');
 const out=path.resolve(__dirname,'../release/settings-qa');fs.mkdirSync(out,{recursive:true});
-const exe=path.join(out,'WebcamOverlay-Portable-0.2.35.exe');
-fs.copyFileSync(path.resolve(__dirname,'../release/WebcamOverlay-Portable-0.2.35.exe'),exe);
+const exe=path.join(out,'WebcamOverlay-Portable-0.3.8.exe');
+fs.copyFileSync(path.resolve(__dirname,'../release/WebcamOverlay-Portable-0.3.8.exe'),exe);
 const pause=ms=>new Promise(r=>setTimeout(r,ms));let child,socket;
 async function start(){
  child=spawn(exe,['--remote-debugging-port=9337',`--user-data-dir=${path.join(out,'profile')}`],{windowsHide:true,stdio:'ignore'});
