@@ -1,8 +1,8 @@
-name: macOS packages
+name: Apple Silicon verification
 on:
   workflow_dispatch:
   push:
-    branches: ['release/desktop-*']
+    branches: ['build/apple-038']
 permissions:
   contents: read
 jobs:
@@ -10,11 +10,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        arch: [arm64, x64]
-    runs-on: macos-latest
+        arch: [arm64]
+    runs-on: macos-15
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: bdde513b3cc7fc1e394618b16cc1e0fd2a9eb829
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -48,3 +50,4 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 7
+
