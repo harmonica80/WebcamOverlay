@@ -130,3 +130,23 @@ npm.cmd run build:portable
 第四次調整（同日）：新增 `src/hover.css`，在 `settings.html`、`quick-position.html`、`effects-panel.html` 最後載入，統一所有按鈕的 hover／focus 樣式。原因：`settings.css` 的 `button:hover{background:#edf4ff}` 也套用到藍色按鈕（`.primary`、`.active`），造成白字配淺底看不清。之後新增按鈕時，藍色按鈕請沿用 `.primary` 或 `.active` 類別，就會自動有正確的滑過樣式。
 
 **v0.3.4 已於 2026-12-03 發佈為正式版**（PR #17 合併到 main，由 `release.yml` 自動建置與發佈）；v0.3.3 沒有單獨發佈，內容包含在 v0.3.4。
+
+
+## 八、v0.3.9 測試版：多國語系＋快速控制小視窗（2026-12-31，分支 `feature/i18n-panel`）
+
+### 多國語系
+
+- `src/i18n.js`（新增）：語言清單、`detect()`（依第一個系統語言判斷）、`translate()`、`t()`。網頁內每個文字節點與 `title`、`aria-label`、`placeholder`、`alt` 都會自動翻譯（MutationObserver），所以**程式與 HTML 繼續寫繁體中文**，使用者看到的是自己的語言。
+- `src/i18n-strings.js`（新增）：繁體中文原文 → `[English, 简体中文, 日本語, 한국어]`。原文可含 `{0}`、`{1}`，例如 `已將攝影機 {0} 移到{1}。`；被代入的部分若也是已知文字會一起翻譯，用「、」串起的清單會逐項翻譯。
+- **新增或修改任何介面文字後**，請執行 `python3 scripts/check-i18n.py`，它會列出還沒有翻譯的文字。用字串拼出來的句子（例如 `'播放中：'+names`）要另外加一筆含 `{0}` 的整句。
+- 不要用畫面上的文字判斷程式邏輯（翻譯後會不同）。原本 `settings.js`、`decoration-settings.js` 用 `h2` 文字找「畫面與背景」區塊、快速鍵欄位比對「請按下快速鍵…」，已改為用元素與 `data-waiting` 判斷。
+- 不想被翻譯的元素加 `data-i18n-skip`（語言選單中的語言名稱）。
+- 主程序：`main.js` 以 `t()` 翻譯系統匣、應用程式選單、對話框、檔案選擇視窗與設定視窗標題；回傳給設定視窗的訊息維持中文，由網頁端翻譯。
+- 語言設定存在 `config.language`（`auto` 或語言代碼）。未勾選「記錄設定」時，設定檔只寫 `{ rememberSettings: false, language }`。
+- `preload.js`：`window.desktop.language`（同步取得，避免先閃中文）、`setLanguage()`、`onLanguageChanged()`。
+- 畫在 canvas 上的文字（倒數「開始！」、今日主角綬帶與 AR 標籤）也會翻譯並使用對應字型。
+
+### 快速控制小視窗
+
+- 刪除 `quick-position.html`、`quick-position.js`；`effects-panel.*` 增加「快速排列」頁籤（`#layoutPane`）。`quick-position.css` 仍是小視窗的基本樣式，保留。
+- `main.js`：`createEffectsPanelWindow(tab)` 可指定頁籤（已開啟時送 `panel-tab`）；`openQuickLayout()`、`openEffectsTab()`；折疊高度 100（保留頁籤列）。原本快速排列視窗的置頂、設定視窗最小化後恢復等行為改由這個視窗負責。`config.quickPanel` 只剩 `sourceIndex`。

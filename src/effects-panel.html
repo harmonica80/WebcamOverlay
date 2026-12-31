@@ -5,44 +5,77 @@
   <meta name="viewport" content="width=device-width">
   <link rel="stylesheet" href="quick-position.css">
   <link rel="stylesheet" href="effects-panel.css"><link rel="stylesheet" href="hover.css">
-  <title>特效與 AR</title>
+  <title>快速控制</title>
+  <script src="i18n-strings.js"></script>
+  <script src="i18n.js"></script>
 </head>
 <body>
   <header class="titlebar">
-    <strong>特效與 AR</strong>
+    <strong>快速控制</strong>
     <div class="titlebarActions">
       <button id="toggleCollapse" type="button" aria-label="折疊" title="折疊">−</button>
       <button id="closeWindow" type="button" aria-label="關閉" title="關閉">×</button>
     </div>
   </header>
   <main>
-    <div class="fxTabs" role="tablist" aria-label="特效或 AR">
+    <div class="fxTabs" role="tablist" aria-label="快速控制頁籤">
+      <button type="button" role="tab" data-tab="layout" aria-selected="false">快速排列</button>
       <button type="button" role="tab" data-tab="effects" aria-selected="true">特效<span class="fxBadge" hidden></span></button>
       <button type="button" role="tab" data-tab="ar" aria-selected="false">AR<span class="fxBadge" hidden></span></button>
     </div>
-    <div class="controlRow">
-      <label>攝影機
-        <select id="fxTarget" aria-label="攝影機">
-          <option value="1">攝影機 1</option>
-          <option value="2">攝影機 2</option>
-          <option value="both">兩個都套用</option>
-        </select>
-      </label>
-      <label><span id="durationTitle">播放時間</span>
-        <select id="fxDuration" aria-label="時間">
-          <option value="once">播放一次</option><option value="5" selected>5 秒</option>
-          <option value="10">10 秒</option>
-          <option value="30">30 秒</option>
-          <option value="forever">永久</option>
-        </select>
-      </label>
+
+    <div id="layoutPane" class="layoutPane" hidden>
+      <div class="layoutBlock">
+        <span class="layoutLabel">單一攝影機</span>
+        <div class="segmented" role="group" aria-label="單一攝影機">
+          <button type="button" data-source="0" aria-pressed="true">攝影機 1</button>
+          <button type="button" data-source="1" aria-pressed="false">攝影機 2</button>
+        </div>
+      </div>
+      <div class="nineGrid" aria-label="九宮格位置">
+        <button data-position="0-0" title="左上" aria-label="左上"></button><button data-position="0-1" title="上方置中" aria-label="上方置中"></button><button data-position="0-2" title="右上" aria-label="右上"></button>
+        <button data-position="1-0" title="左側置中" aria-label="左側置中"></button><button data-position="1-1" title="畫面中央" aria-label="畫面中央"></button><button data-position="1-2" title="右側置中" aria-label="右側置中"></button>
+        <button data-position="2-0" title="左下" aria-label="左下"></button><button data-position="2-1" title="下方置中" aria-label="下方置中"></button><button data-position="2-2" title="右下" aria-label="右下"></button>
+      </div>
+      <div class="layoutBlock dualBlock">
+        <span class="layoutLabel">雙攝影機</span>
+        <div class="dualLayouts">
+          <button data-layout="side-by-side" title="左右並排"><span class="layoutIcon sideBySide"><i></i><i></i></span><span class="layoutName">左右並排</span></button>
+          <button data-layout="stacked" title="上下排列"><span class="layoutIcon stacked"><i></i><i></i></span><span class="layoutName">上下排列</span></button>
+          <button data-layout="top-corners" title="上方兩角"><span class="layoutIcon topCorners"><i></i><i></i></span><span class="layoutName">上方兩角</span></button>
+          <button data-layout="bottom-corners" title="下方兩角"><span class="layoutIcon bottomCorners"><i></i><i></i></span><span class="layoutName">下方兩角</span></button>
+          <button data-layout="diagonal" title="左上／右下"><span class="layoutIcon diagonal"><i></i><i></i></span><span class="layoutName">左上／右下</span></button>
+          <button data-layout="reverse-diagonal" title="右上／左下"><span class="layoutIcon reverseDiagonal"><i></i><i></i></span><span class="layoutName">右上／左下</span></button>
+        </div>
+      </div>
+      <p id="layoutStatus" class="layoutStatus" role="status"></p>
     </div>
-    <div class="soundRow" id="soundRow"><label class="soundToggle"><input type="checkbox" id="fxSoundOn" checked> 音效</label><input type="range" id="fxSoundVolume" min="0" max="100" value="60" aria-label="音效音量"><span id="fxSoundVolumeValue">60</span></div>
-    <div id="fxCats" class="fxCats" role="group" aria-label="分類"></div>
-    <div class="fxGridBox"><div id="fxGrid" class="fxGrid"></div></div>
-    <div class="fxStatusRow">
-      <span id="fxStatus" role="status"></span>
-      <button id="fxStopAll" type="button">全部停止</button>
+
+    <div id="fxPane" class="fxPane">
+      <div class="controlRow">
+        <label>攝影機
+          <select id="fxTarget" aria-label="攝影機">
+            <option value="1">攝影機 1</option>
+            <option value="2">攝影機 2</option>
+            <option value="both">兩個都套用</option>
+          </select>
+        </label>
+        <label><span id="durationTitle">播放時間</span>
+          <select id="fxDuration" aria-label="時間">
+            <option value="once">播放一次</option><option value="5" selected>5 秒</option>
+            <option value="10">10 秒</option>
+            <option value="30">30 秒</option>
+            <option value="forever">永久</option>
+          </select>
+        </label>
+      </div>
+      <div class="soundRow" id="soundRow"><label class="soundToggle"><input type="checkbox" id="fxSoundOn" checked> 音效</label><input type="range" id="fxSoundVolume" min="0" max="100" value="60" aria-label="音效音量"><span id="fxSoundVolumeValue">60</span></div>
+      <div id="fxCats" class="fxCats" role="group" aria-label="分類"></div>
+      <div class="fxGridBox"><div id="fxGrid" class="fxGrid"></div></div>
+      <div class="fxStatusRow">
+        <span id="fxStatus" role="status"></span>
+        <button id="fxStopAll" type="button">全部停止</button>
+      </div>
     </div>
     <footer>
       <label class="topToggle"><input id="alwaysOnTop" type="checkbox" checked> 保持置頂</label>

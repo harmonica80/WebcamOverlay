@@ -593,14 +593,14 @@
       const step = Math.floor(age / 1000), t = (age % 1000) / 1000;
       if (step > 3) return;
       if (st.step !== step) { st.step = step; this.onEvent('countdown', 'step', step); }
-      const label = step < 3 ? String(3 - step) : '開始！';
+      const label = step < 3 ? String(3 - step) : (self.I18n ? I18n.t('開始！') : '開始！');
       ctx.fillStyle = `rgba(10, 15, 30, ${step < 3 ? 0.12 : 0.2 * (1 - t)})`; ctx.fillRect(0, 0, w, h);
       const pop = step < 3 ? 1.18 - 0.18 * Math.min(1, t * 3) : 1 + 0.15 * t;
       const alpha = step < 3 ? (t < 0.8 ? 1 : (1 - t) / 0.2) : 1 - t;
       this.upright(ctx, w, () => {
         const size = Math.min(w, h) * (step < 3 ? Math.min(.44,w/h*.265) : 0.15) * pop;
         ctx.save(); ctx.globalAlpha *= Math.max(0, alpha);
-        ctx.font = `900 ${size}px "Microsoft JhengHei", "Segoe UI", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = `900 ${size}px ${self.I18n?.fontFamily || '"Microsoft JhengHei", "Segoe UI", sans-serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.lineJoin = 'round'; ctx.lineWidth = size * 0.08; ctx.strokeStyle = '#162447'; const x=step<3?w*.215:w*.5, y=step<3?h*.43:h*.75;
         if (step<3) {
           ctx.save(); ctx.translate(x,y);
