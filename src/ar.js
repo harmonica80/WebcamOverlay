@@ -625,8 +625,8 @@
       ctx.fillStyle = this.material(ctx, u, '#9b102c','#e02346','#ff6861','#b01727'); ctx.fillRect(0, -bw / 2, len, bw);
       ctx.strokeStyle = '#f5d76e'; ctx.lineWidth = Math.max(1.5, bw * 0.08);
       ctx.beginPath(); ctx.moveTo(0, -bw * 0.38); ctx.lineTo(len, -bw * 0.38); ctx.moveTo(0, bw * 0.38); ctx.lineTo(len, bw * 0.38); ctx.stroke();
-      ctx.fillStyle = '#ffffff'; ctx.font = `900 ${bw * 0.55}px "Microsoft JhengHei", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      this.label(ctx, '今日主角', len * 0.42, bw * 0.03);
+      ctx.fillStyle = '#ffffff'; ctx.font = `900 ${bw * 0.55}px ${self.I18n?.fontFamily || '"Microsoft JhengHei", sans-serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      this.label(ctx, self.I18n ? I18n.t('今日主角') : '今日主角', len * 0.42, bw * 0.03);
       ctx.restore();
       ctx.fillStyle = this.material(ctx, u, '#a95a0c','#ffdc55','#fff9c1','#e59b16','#ffef8f','#bc6d07'); ctx.strokeStyle = '#b8860b'; ctx.lineWidth = Math.max(1, u * 0.02);
       ctx.beginPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, r = i % 2 ? u * 0.1 : u * 0.15; ctx.lineTo(x0 + u * 0.12 + Math.cos(a) * r, y0 + h * 0.15 + Math.sin(a) * r); } ctx.closePath(); ctx.fill(); ctx.stroke();

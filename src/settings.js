@@ -45,7 +45,7 @@ async function detectResolutions(index, deviceId, preferred='auto') {
 }
 function arrangeSectionOrder(){
   const quickPosition=document.querySelector('.quickPosition');
-  const appearance=[...document.querySelectorAll('main > section')].find(section=>section.querySelector(':scope > h2')?.textContent==='畫面與背景');
+  const appearance=[...document.querySelectorAll('main > section')].find(section=>section.querySelector('#shape'));
   if(quickPosition&&appearance)appearance.after(quickPosition);
 }
 arrangeSectionOrder();
@@ -244,9 +244,9 @@ function setHotkey(element,value){
   });
 }
 document.querySelectorAll('.hotkeyCapture').forEach(input=>{
-  input.onfocus=()=>{input.dataset.previous=input.dataset.value||'';input.textContent='請按下快速鍵…';};
-  input.onkeydown=event=>{event.preventDefault();event.stopPropagation();const value=acceleratorFromEvent(event);if(value){setHotkey(input,value);input.blur();}};
-  input.onblur=()=>{if(input.textContent==='請按下快速鍵…')setHotkey(input,input.dataset.previous||'');};
+  input.onfocus=()=>{input.dataset.previous=input.dataset.value||'';input.dataset.waiting='1';input.textContent='請按下快速鍵…';};
+  input.onkeydown=event=>{event.preventDefault();event.stopPropagation();const value=acceleratorFromEvent(event);if(value){delete input.dataset.waiting;setHotkey(input,value);input.blur();}};
+  input.onblur=()=>{if(input.dataset.waiting){delete input.dataset.waiting;setHotkey(input,input.dataset.previous||'');}};
 });
 document.getElementById('saveHotkeys').onclick=async()=>{
   const result=await window.desktop.saveHotkeys({cycle:document.getElementById('hkCycle').dataset.value,hide:document.getElementById('hkHide').dataset.value,one:document.getElementById('hkOne').dataset.value,two:document.getElementById('hkTwo').dataset.value,swap:document.getElementById('hkSwap').dataset.value,effects:document.getElementById('hkEffects').dataset.value});
@@ -304,3 +304,40 @@ document.getElementById('openDiagnostics').onclick=()=>window.desktop.openDiagno
 
 document.getElementById('importBackground').onclick=()=>document.getElementById('backgroundFile').click();
 document.getElementById('backgroundFile').onchange=()=>{const file=document.getElementById('backgroundFile').files?.[0];if(!file)return;if(file.size>8*1024*1024){document.getElementById('customBackgroundName').textContent='圖片請小於 8 MB。';return;}const reader=new FileReader();reader.onload=()=>{document.getElementById('customBackgroundName').textContent=file.name;window.desktop.saveOptions({target:appearanceTarget,appearance:{},video:{backgroundData:reader.result,virtualType:'custom',background:'virtual'}});document.getElementById('background').value='virtual';document.getElementById('virtualType').value='custom';updateMatteControls();};reader.readAsDataURL(file);};
+
+// Interface language menu (top right). "Auto" follows the system language.
+(()=>{
+  const button=document.getElementById('langButton'),menu=document.getElementById('langMenu');
+  if(!button||!menu||!window.I18n)return;
+  const NAMES={en:'English','zh-Hant':'繁體中文','zh-Hans':'简体中文',ja:'日本語',ko:'한국어'};
+  const LOCAL={en:'英文','zh-Hant':'繁體中文','zh-Hans':'簡體中文',ja:'日文',ko:'韓文'};
+  let info=window.desktop.language||{setting:'auto',active:I18n.lang,detected:I18n.lang};
+  const options=[...menu.querySelectorAll('[data-lang]')];
+  function paint(){
+    const current=document.getElementById('langCurrent');
+    current.replaceChildren();
+    if(info.setting==='auto'){current.textContent=`自動（${LOCAL[info.active]}）`;}
+    else{const span=document.createElement('span');span.dataset.i18nSkip='';span.lang=info.setting;span.className='langNative';span.style.fontSize='14px';span.textContent=NAMES[info.setting]||info.setting;current.append(span);}
+    document.getElementById('langDetected').textContent=`目前偵測到：${LOCAL[info.detected]||LOCAL.en}`;
+    options.forEach(o=>o.setAttribute('aria-selected',String(o.dataset.lang===info.setting)));
+  }
+  const close=()=>{menu.hidden=true;button.setAttribute('aria-expanded','false');};
+  const open=()=>{menu.hidden=false;button.setAttribute('aria-expanded','true');(options.find(o=>o.dataset.lang===info.setting)||options[0]).focus();};
+  button.onclick=event=>{event.stopPropagation();menu.hidden?open():close();};
+  options.forEach(o=>o.onclick=async()=>{
+    close();button.focus();
+    try{const next=await window.desktop.setLanguage(o.dataset.lang);if(next)info=next;}catch{}
+    paint();
+  });
+  menu.onkeydown=event=>{
+    const i=options.indexOf(document.activeElement);
+    if(event.key==='Escape'){event.preventDefault();close();button.focus();return;}
+    let n=i;
+    if(event.key==='ArrowDown')n=Math.min(options.length-1,i+1);else if(event.key==='ArrowUp')n=Math.max(0,i-1);
+    else if(event.key==='Home')n=0;else if(event.key==='End')n=options.length-1;else return;
+    event.preventDefault();options[n]?.focus();
+  };
+  document.addEventListener('pointerdown',event=>{if(!event.target.closest('.langPicker'))close();});
+  window.desktop.onLanguageChanged?.(data=>{if(data)info=data;paint();});
+  paint();
+})();

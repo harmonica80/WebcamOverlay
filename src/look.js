@@ -154,9 +154,9 @@
       const x=-w*.96,y=h*.56+off,len=min(2.75*u,max(1.54*u,(room-y)*1.72));
       const a=-.844;
       c.translate(x,y);c.rotate(a);put(c,id,0,len*.5,u*.59,len);
-      c.font='900 '+min(.33*u,len*.168)+'px "Microsoft JhengHei"';c.textAlign='center';c.textBaseline='middle';
+      c.font='900 '+min(.33*u,len*.168)+'px '+(self.I18n?.fontFamily||'"Microsoft JhengHei"');c.textAlign='center';c.textBaseline='middle';
       c.shadowColor='#6b2102';c.shadowOffsetY=1.5;c.fillStyle='#fff198';
-      [...'今日主角'].forEach((ch,i)=>{c.save();c.translate(0,len*(.246+i*.165));c.rotate(-a*.78);c.fillText(ch,0,0);c.restore()});
+      [...(self.I18n?I18n.t('今日主角'):'今日主角')].forEach((ch,i)=>{c.save();c.translate(0,len*(.246+i*.165));c.rotate(-a*.78);c.fillText(ch,0,0);c.restore()});
     }else if(id==='bird'||id==='dragon'){
       const side=g.cx+1.36*w>c.canvas.width&&g.cx>c.canvas.width*.5?-1:1;
       c.scale(side,1);

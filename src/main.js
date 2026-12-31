@@ -1,14 +1,14 @@
 const { app, BrowserWindow, ipcMain, globalShortcut, screen, session, Tray, Menu, nativeImage, shell, dialog, net } = require('electron');
 const fs = require('fs');
 const path = require('path');
+const I18n = require('./i18n.js');
+const t = (text, params) => I18n.t(text, params);
 // Chromium currently ignores WebGPU powerPreference on Windows.
 app.commandLine.appendSwitch('force_high_performance_gpu');
 // Effect sounds start from the camera windows without a click in them.
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 let settingsWindow;
-let quickPositionWindow;
-let quickPositionRequestedVisible = false;
 let effectsPanelWindow;
 let effectsPanelRequestedVisible = false;
 let overlays = [];
@@ -22,16 +22,16 @@ const resizeAnimations = new Map();
 let saveTimer;
 let shuttingDown = false;
 const overlayHealth = [0, 1].map(() => ({ lastBeat: Date.now(), pending: null, attempts: [], unresponsiveAt: 0 }));
-const QUICK_PANEL_WIDTH = 270;
-const QUICK_PANEL_COLLAPSED_HEIGHT = 46;
-const QUICK_PANEL_SINGLE_HEIGHT = 330;
-const QUICK_PANEL_DUAL_HEIGHT = 280;
+// The quick-controls panel (quick layout, effects and AR tabs in one small window).
 const EFFECTS_PANEL_WIDTH = 320;
 const EFFECTS_PANEL_HEIGHT = 540;
+const PANEL_COLLAPSED_HEIGHT = 100;
+const PANEL_TABS = ['layout', 'effects', 'ar'];
 
 const defaults = {
   schemaVersion: 2,
   rememberSettings: false,
+  language: 'auto',
   sources: ['', ''],
   sourceNames: ['攝影機 1', '攝影機 2'],
   sourceResolutions: ['auto', 'auto'],
@@ -45,7 +45,7 @@ const defaults = {
   video: { brightness: 100, contrast: 100, saturation: 100, hue: 0, background: 'original', backgroundImage: 'classroom', virtualType:'scene', backgroundColor:'#7bb7e8', backgroundData:'', matteQuality: 'rvm', matteEdge: 15, matteFeather: 25, matteStability: 40, blur: 14, mirror: false, fit: 'cover' },
   sourceOptions: [],
   decorations: [{ enabled: false }, { enabled: false }],
-  quickPanel: { bounds: { width: QUICK_PANEL_WIDTH, height: QUICK_PANEL_SINGLE_HEIGHT }, alwaysOnTop: true, mode: 'single', sourceIndex: 0, collapsed: false },
+  quickPanel: { sourceIndex: 0 },
   sound: { enabled: true, volume: 60 },
   effectsPanel: { bounds: { width: EFFECTS_PANEL_WIDTH, height: EFFECTS_PANEL_HEIGHT }, alwaysOnTop: true, collapsed: false, tab: 'effects', fxTarget: '1', duration: '5' },
   hotkeys: { cycle: 'Ctrl+Alt+C', hide: 'Ctrl+Alt+0', one: 'Ctrl+Alt+1', two: 'Ctrl+Alt+2', swap: 'Ctrl+Alt+S', effects: 'Ctrl+Alt+E' }
@@ -81,7 +81,9 @@ function writeFileAtomic(file, text) {
 function loadConfig() {
   try {
     const saved = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
-    if (saved.rememberSettings !== true) return structuredClone(defaults);
+    // The interface language is kept even when other settings are not recorded.
+    const language = saved.language === 'auto' || I18n.normalize(saved.language) ? saved.language : 'auto';
+    if (saved.rememberSettings !== true) return { ...structuredClone(defaults), language };
     if (!saved.schemaVersion) {
       saved.appearance = { ...saved.appearance, borderWidth: 5, radius: 20 };
       saved.schemaVersion = 1;
@@ -121,9 +123,8 @@ function saveConfig() {
   config.displayMode = displayMode;
   config.activeSingleSource = activeSingleSource;
   config.overlayBounds = overlays.map((w, i) => w && !w.isDestroyed() ? w.getBounds() : config.overlayBounds[i]);
-  if (quickPositionWindow && !quickPositionWindow.isDestroyed()) config.quickPanel.bounds = quickPositionWindow.getBounds();
   if (effectsPanelWindow && !effectsPanelWindow.isDestroyed()) config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, bounds: effectsPanelWindow.getBounds() };
-  writeFileAtomic(configPath(), JSON.stringify(config.rememberSettings ? config : { rememberSettings: false }, null, 2));
+  writeFileAtomic(configPath(), JSON.stringify(config.rememberSettings ? config : { rememberSettings: false, language: config.language || 'auto' }, null, 2));
 }
 
 function scheduleSave() {
@@ -241,38 +242,16 @@ function ensureOverlayVisible(index) {
   if (!win.isVisible()) win.showInactive();
 }
 
-function ensureQuickPositionOnTop() {
-  if (!quickPositionRequestedVisible || !quickPositionWindow || quickPositionWindow.isDestroyed()) return;
-  if (quickPositionWindow.isMinimized()) quickPositionWindow.restore();
-  if (!quickPositionWindow.isVisible()) quickPositionWindow.showInactive();
-  if (config.quickPanel?.alwaysOnTop === false) return;
-  if (!quickPositionWindow.isAlwaysOnTop()) quickPositionWindow.setAlwaysOnTop(true, 'screen-saver');
-}
-
-function raiseQuickPositionOnTop() {
-  ensureQuickPositionOnTop();
-  if (!quickPositionWindow || quickPositionWindow.isDestroyed() || !quickPositionWindow.isVisible()) return;
-  if (config.quickPanel?.alwaysOnTop === false) return;
-  quickPositionWindow.moveTop();
-}
-
-function restoreQuickPositionAfterSettingsChange() {
-  if (!quickPositionRequestedVisible) return;
+function restorePanelAfterSettingsChange() {
+  if (!effectsPanelRequestedVisible) return;
   setTimeout(() => {
-    ensureQuickPositionOnTop();
-    if (config.quickPanel?.alwaysOnTop !== false) raiseQuickPositionOnTop();
+    ensureEffectsPanelOnTop();
+    if (config.effectsPanel?.alwaysOnTop !== false && effectsPanelWindow && !effectsPanelWindow.isDestroyed() && effectsPanelWindow.isVisible()) effectsPanelWindow.moveTop();
   }, 80);
-}
-
-function hideQuickPositionWindow() {
-  quickPositionRequestedVisible = false;
-  quickPositionWindow?.hide();
-  scheduleSave();
 }
 
 function ensureAllOverlaysVisible() {
   overlays.forEach((_win, index) => ensureOverlayVisible(index));
-  ensureQuickPositionOnTop();
   ensureEffectsPanelOnTop();
 }
 
@@ -282,24 +261,24 @@ function createSettings() {
   }
   settingsWindow = new BrowserWindow({
     width: 780, height: 610, minWidth: 700, minHeight: 540,
-    title: `Webcam Overlay 設定 v${app.getVersion()}`,
+    title: t('Webcam Overlay 設定 v{0}', [app.getVersion()]),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
   });
   settingsWindow.loadFile(path.join(__dirname, 'settings.html'));
   settingsWindow.webContents.on('page-title-updated', event => {
     event.preventDefault();
-    settingsWindow?.setTitle(`Webcam Overlay 設定 v${app.getVersion()}`);
+    settingsWindow?.setTitle(t('Webcam Overlay 設定 v{0}', [app.getVersion()]));
   });
-  settingsWindow.on('minimize', restoreQuickPositionAfterSettingsChange);
-  settingsWindow.on('hide', restoreQuickPositionAfterSettingsChange);
+  settingsWindow.on('minimize', restorePanelAfterSettingsChange);
+  settingsWindow.on('hide', restorePanelAfterSettingsChange);
   settingsWindow.on('close', event => {
     if (app.isQuiting) return;
     event.preventDefault();
     dialog.showMessageBox(settingsWindow, {
       type: 'question',
-      title: '關閉 Webcam Overlay 設定',
-      message: '要結束程式，還是僅關閉設定視窗？',
-      buttons: ['僅關閉視窗', '結束程式'],
+      title: t('關閉 Webcam Overlay 設定'),
+      message: t('要結束程式，還是僅關閉設定視窗？'),
+      buttons: [t('僅關閉視窗'), t('結束程式')],
       defaultId: 0,
       cancelId: 0,
       noLink: true
@@ -309,69 +288,11 @@ function createSettings() {
         app.quit();
       } else if (settingsWindow && !settingsWindow.isDestroyed()) {
         settingsWindow.hide();
-        restoreQuickPositionAfterSettingsChange();
+        restorePanelAfterSettingsChange();
       }
     });
   });
   settingsWindow.on('closed', () => { settingsWindow = null; });
-}
-
-function createQuickPositionWindow() {
-  quickPositionRequestedVisible = true;
-  if (quickPositionWindow && !quickPositionWindow.isDestroyed()) {
-    if (quickPositionWindow.isMinimized()) quickPositionWindow.restore();
-    quickPositionWindow.show(); quickPositionWindow.focus(); raiseQuickPositionOnTop(); return;
-  }
-  const saved = config.quickPanel?.bounds || defaults.quickPanel.bounds;
-  const width = QUICK_PANEL_WIDTH;
-  const expandedHeight = config.quickPanel?.mode === 'dual' ? QUICK_PANEL_DUAL_HEIGHT : QUICK_PANEL_SINGLE_HEIGHT;
-  const collapsedHeight = QUICK_PANEL_COLLAPSED_HEIGHT;
-  const height = config.quickPanel?.collapsed === true ? collapsedHeight : expandedHeight;
-  const area = screen.getPrimaryDisplay().workArea;
-  const candidate = { x: Number.isFinite(saved.x) ? saved.x : area.x + area.width - width - 30, y: Number.isFinite(saved.y) ? saved.y : area.y + 30, width, height };
-  const visibleArea = screen.getDisplayMatching(candidate).workArea;
-  const x = Math.max(visibleArea.x, Math.min(candidate.x, visibleArea.x + visibleArea.width - width));
-  const y = Math.max(visibleArea.y, Math.min(candidate.y, visibleArea.y + visibleArea.height - height));
-  quickPositionWindow = new BrowserWindow({
-    x, y, width, height, minWidth: width, minHeight: collapsedHeight, maxWidth: width, maxHeight: QUICK_PANEL_SINGLE_HEIGHT,
-    frame: false, resizable: false, alwaysOnTop: config.quickPanel?.alwaysOnTop !== false,
-    skipTaskbar: true, show: false, backgroundColor: '#eef2f7',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
-  });
-  if (config.quickPanel?.alwaysOnTop !== false) quickPositionWindow.setAlwaysOnTop(true, 'screen-saver');
-  quickPositionWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
-  quickPositionWindow.loadFile(path.join(__dirname, 'quick-position.html'));
-  quickPositionWindow.once('ready-to-show', () => {
-    quickPositionWindow?.show();
-    raiseQuickPositionOnTop();
-  });
-  quickPositionWindow.on('moved', scheduleSave);
-  quickPositionWindow.on('minimize', () => {
-    if (quickPositionRequestedVisible) setTimeout(ensureQuickPositionOnTop, 80);
-  });
-  quickPositionWindow.on('close', event => {
-    if (app.isQuiting) return;
-    event.preventDefault(); hideQuickPositionWindow();
-  });
-  quickPositionWindow.on('closed', () => { quickPositionWindow = null; });
-}
-
-function resizeQuickPositionWindow(height) {
-  if (!quickPositionWindow || quickPositionWindow.isDestroyed()) return;
-  const width = QUICK_PANEL_WIDTH;
-  const current = quickPositionWindow.getBounds();
-  const area = screen.getDisplayMatching({ ...current, width, height }).workArea;
-  const x = Math.max(area.x, Math.min(current.x, area.x + area.width - width));
-  const y = Math.max(area.y, Math.min(current.y, area.y + area.height - height));
-  quickPositionWindow.setBounds({ x, y, width, height });
-}
-
-function setQuickPositionCollapsed(collapsed) {
-  if (!quickPositionWindow || quickPositionWindow.isDestroyed()) return;
-  config.quickPanel = { ...defaults.quickPanel, ...config.quickPanel, collapsed: !!collapsed };
-  const expandedHeight = config.quickPanel.mode === 'dual' ? QUICK_PANEL_DUAL_HEIGHT : QUICK_PANEL_SINGLE_HEIGHT;
-  resizeQuickPositionWindow(collapsed ? QUICK_PANEL_COLLAPSED_HEIGHT : expandedHeight);
-  scheduleSave();
 }
 
 async function checkForUpdates() {
@@ -412,34 +333,34 @@ function createApplicationMenu() {
   };
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     ...(process.platform === 'darwin' ? [{role:'appMenu'}] : []),
-    { label: '檔案', submenu: [
-      { label: '關閉設定視窗', accelerator: 'CmdOrCtrl+W', role: 'close' },
+    { label: t('檔案'), submenu: [
+      { label: t('關閉設定視窗'), accelerator: 'CmdOrCtrl+W', role: 'close' },
       { type: 'separator' },
-      { label: '結束程式', accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Alt+F4', click: () => { app.isQuiting = true; app.quit(); } }
+      { label: t('結束程式'), accelerator: process.platform === 'darwin' ? 'Cmd+Q' : 'Alt+F4', click: () => { app.isQuiting = true; app.quit(); } }
     ] },
-    { label: '編輯', submenu: [
-      { label: '復原', accelerator: 'CmdOrCtrl+Z', role: 'undo' },
-      { label: '重做', accelerator: 'CmdOrCtrl+Y', role: 'redo' },
+    { label: t('編輯'), submenu: [
+      { label: t('復原'), accelerator: 'CmdOrCtrl+Z', role: 'undo' },
+      { label: t('重做'), accelerator: 'CmdOrCtrl+Y', role: 'redo' },
       { type: 'separator' },
-      { label: '剪下', accelerator: 'CmdOrCtrl+X', role: 'cut' },
-      { label: '複製', accelerator: 'CmdOrCtrl+C', role: 'copy' },
-      { label: '貼上', accelerator: 'CmdOrCtrl+V', role: 'paste' },
-      { label: '全選', accelerator: 'CmdOrCtrl+A', role: 'selectAll' }
+      { label: t('剪下'), accelerator: 'CmdOrCtrl+X', role: 'cut' },
+      { label: t('複製'), accelerator: 'CmdOrCtrl+C', role: 'copy' },
+      { label: t('貼上'), accelerator: 'CmdOrCtrl+V', role: 'paste' },
+      { label: t('全選'), accelerator: 'CmdOrCtrl+A', role: 'selectAll' }
     ] },
-    { label: '檢視', submenu: [
-      { label: '實際大小', accelerator: 'CmdOrCtrl+0', role: 'resetZoom' },
-      { label: '放大', accelerator: 'CmdOrCtrl+Plus', role: 'zoomIn' },
-      { label: '縮小', accelerator: 'CmdOrCtrl+-', role: 'zoomOut' },
+    { label: t('檢視'), submenu: [
+      { label: t('實際大小'), accelerator: 'CmdOrCtrl+0', role: 'resetZoom' },
+      { label: t('放大'), accelerator: 'CmdOrCtrl+Plus', role: 'zoomIn' },
+      { label: t('縮小'), accelerator: 'CmdOrCtrl+-', role: 'zoomOut' },
       { type: 'separator' },
-      { label: '切換全螢幕', accelerator: 'F11', role: 'togglefullscreen' }
+      { label: t('切換全螢幕'), accelerator: 'F11', role: 'togglefullscreen' }
     ] },
-    { label: '視窗', submenu: [
-      { label: '最小化', role: 'minimize' },
-      { label: '關閉', role: 'close' }
+    { label: t('視窗'), submenu: [
+      { label: t('最小化'), role: 'minimize' },
+      { label: t('關閉'), role: 'close' }
     ] },
-    { label: '說明', submenu: [
-      { label: '檢查新版本', click: sendUpdateResult },
-      { label: '開發者網站', click: () => shell.openExternal('https://harmonica80.blogspot.com/') }
+    { label: t('說明'), submenu: [
+      { label: t('檢查新版本'), click: sendUpdateResult },
+      { label: t('開發者網站'), click: () => shell.openExternal('https://harmonica80.blogspot.com/') }
     ] }
   ]));
 }
@@ -458,10 +379,9 @@ function sendToOverlays(channel, dataForIndex) {
   overlays.forEach((win, index) => { if (win && !win.isDestroyed()) win.webContents.send(channel, dataForIndex(index)); });
 }
 const isSettings = event => !!settingsWindow && !settingsWindow.isDestroyed() && event.sender === settingsWindow.webContents;
-const isQuickPanel = event => !!quickPositionWindow && !quickPositionWindow.isDestroyed() && event.sender === quickPositionWindow.webContents;
 const isOverlay = event => overlays.some(w => w && !w.isDestroyed() && w.webContents === event.sender);
 const isEffectsPanel = event => !!effectsPanelWindow && !effectsPanelWindow.isDestroyed() && event.sender === effectsPanelWindow.webContents;
-const isControlWindow = event => isSettings(event) || isQuickPanel(event) || isEffectsPanel(event);
+const isControlWindow = event => isSettings(event) || isEffectsPanel(event);
 
 // Camera effects / AR. Main keeps the list of what is running; the settings window and
 // the effects panel toggle single items, and each visible camera window is sent the
@@ -627,7 +547,7 @@ function refreshOverlays() {
       win.showInactive();
     }
   });
-  raiseQuickPositionOnTop();
+  if (effectsPanelRequestedVisible && config.effectsPanel?.alwaysOnTop !== false && effectsPanelWindow && !effectsPanelWindow.isDestroyed() && effectsPanelWindow.isVisible()) effectsPanelWindow.moveTop();
   settingsWindow?.webContents.send('state-changed', currentState());
   if (effectsPanelWindow && !effectsPanelWindow.isDestroyed()) effectsPanelWindow.webContents.send('state-changed', { displayMode, activeSingleSource });
   broadcastFx();
@@ -642,23 +562,26 @@ function ensureEffectsPanelOnTop() {
   if (config.effectsPanel?.alwaysOnTop === false) return;
   if (!effectsPanelWindow.isAlwaysOnTop()) effectsPanelWindow.setAlwaysOnTop(true, 'screen-saver');
 }
-function createEffectsPanelWindow() {
+// Opens the panel; with a tab name it also switches to that tab.
+function createEffectsPanelWindow(tab) {
   effectsPanelRequestedVisible = true;
+  if (PANEL_TABS.includes(tab)) config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, tab };
   if (effectsPanelWindow && !effectsPanelWindow.isDestroyed()) {
     if (effectsPanelWindow.isMinimized()) effectsPanelWindow.restore();
     effectsPanelWindow.show(); effectsPanelWindow.focus();
     if (config.effectsPanel?.alwaysOnTop !== false) effectsPanelWindow.moveTop();
+    if (PANEL_TABS.includes(tab)) effectsPanelWindow.webContents.send('panel-tab', tab);
     return;
   }
   const saved = config.effectsPanel?.bounds || defaults.effectsPanel.bounds;
-  const width = EFFECTS_PANEL_WIDTH, height = config.effectsPanel?.collapsed === true ? QUICK_PANEL_COLLAPSED_HEIGHT : EFFECTS_PANEL_HEIGHT;
+  const width = EFFECTS_PANEL_WIDTH, height = config.effectsPanel?.collapsed === true ? PANEL_COLLAPSED_HEIGHT : EFFECTS_PANEL_HEIGHT;
   const area = screen.getPrimaryDisplay().workArea;
-  const candidate = { x: Number.isFinite(saved.x) ? saved.x : area.x + area.width - width - QUICK_PANEL_WIDTH - 50, y: Number.isFinite(saved.y) ? saved.y : area.y + 30, width, height };
+  const candidate = { x: Number.isFinite(saved.x) ? saved.x : area.x + area.width - width - 30, y: Number.isFinite(saved.y) ? saved.y : area.y + 30, width, height };
   const visibleArea = screen.getDisplayMatching(candidate).workArea;
   const x = Math.max(visibleArea.x, Math.min(candidate.x, visibleArea.x + visibleArea.width - width));
   const y = Math.max(visibleArea.y, Math.min(candidate.y, visibleArea.y + visibleArea.height - height));
   effectsPanelWindow = new BrowserWindow({
-    x, y, width, height, minWidth: width, maxWidth: width, minHeight: QUICK_PANEL_COLLAPSED_HEIGHT, maxHeight: EFFECTS_PANEL_HEIGHT,
+    x, y, width, height, minWidth: width, maxWidth: width, minHeight: PANEL_COLLAPSED_HEIGHT, maxHeight: EFFECTS_PANEL_HEIGHT,
     frame: false, resizable: false, alwaysOnTop: config.effectsPanel?.alwaysOnTop !== false,
     skipTaskbar: true, show: false, backgroundColor: '#eef2f7',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true }
@@ -666,7 +589,7 @@ function createEffectsPanelWindow() {
   if (config.effectsPanel?.alwaysOnTop !== false) effectsPanelWindow.setAlwaysOnTop(true, 'screen-saver');
   effectsPanelWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   effectsPanelWindow.loadFile(path.join(__dirname, 'effects-panel.html'));
-  effectsPanelWindow.once('ready-to-show', () => { effectsPanelWindow?.show(); });
+  effectsPanelWindow.once('ready-to-show', () => { effectsPanelWindow?.show(); if (config.effectsPanel?.alwaysOnTop !== false) effectsPanelWindow?.moveTop(); });
   effectsPanelWindow.on('moved', scheduleSave);
   effectsPanelWindow.on('minimize', () => { if (effectsPanelRequestedVisible) setTimeout(ensureEffectsPanelOnTop, 80); });
   effectsPanelWindow.on('close', event => {
@@ -684,10 +607,12 @@ function toggleEffectsPanel() {
   if (effectsPanelWindow && !effectsPanelWindow.isDestroyed() && effectsPanelWindow.isVisible()) hideEffectsPanelWindow();
   else createEffectsPanelWindow();
 }
+const openQuickLayout = () => createEffectsPanelWindow('layout');
+const openEffectsTab = () => createEffectsPanelWindow(config.effectsPanel?.tab === 'ar' ? 'ar' : 'effects');
 function setEffectsPanelCollapsed(collapsed) {
   if (!effectsPanelWindow || effectsPanelWindow.isDestroyed()) return;
   config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, collapsed };
-  const height = collapsed ? QUICK_PANEL_COLLAPSED_HEIGHT : EFFECTS_PANEL_HEIGHT, current = effectsPanelWindow.getBounds();
+  const height = collapsed ? PANEL_COLLAPSED_HEIGHT : EFFECTS_PANEL_HEIGHT, current = effectsPanelWindow.getBounds();
   const area = screen.getDisplayMatching({ ...current, height }).workArea;
   effectsPanelWindow.setBounds({ x: current.x, y: Math.max(area.y, Math.min(current.y, area.y + area.height - height)), width: EFFECTS_PANEL_WIDTH, height });
   scheduleSave();
@@ -697,18 +622,22 @@ function createTray() {
   const icon = nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray-icon.png')).resize({ width: 16, height: 16 });
   tray = new Tray(icon);
   tray.setToolTip('Webcam Overlay');
-  tray.setContextMenu(Menu.buildFromTemplate([
-    { label: '開啟設定', click: createSettings },
-    { label: '快速排列', click: createQuickPositionWindow },
-    { label: '特效與 AR', click: createEffectsPanelWindow },
-    { type: 'separator' },
-    { label: '隱藏', click: () => setMode(0) },
-    { label: '顯示 1 個', click: () => setMode(1) },
-    { label: '顯示 2 個', click: () => setMode(2) },
-    { label: '交換來源', click: swapSources },
-    { type: 'separator' }, { label: '結束程式', click: () => { app.isQuiting = true; app.quit(); } }
-  ]));
+  buildTrayMenu();
   tray.on('double-click', createSettings);
+}
+function buildTrayMenu() {
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: t('開啟設定'), click: createSettings },
+    { label: t('快速排列'), click: openQuickLayout },
+    { label: t('特效與 AR'), click: openEffectsTab },
+    { type: 'separator' },
+    { label: t('隱藏'), click: () => setMode(0) },
+    { label: t('顯示 1 個'), click: () => setMode(1) },
+    { label: t('顯示 2 個'), click: () => setMode(2) },
+    { label: t('交換來源'), click: swapSources },
+    { type: 'separator' }, { label: t('結束程式'), click: () => { app.isQuiting = true; app.quit(); } }
+  ]));
 }
 
 function setMode(mode) {
@@ -732,28 +661,21 @@ function resetOverlayBounds() {
   });
 }
 
-function resetQuickPositionWindow() {
-  if (!quickPositionWindow || quickPositionWindow.isDestroyed()) return;
+function resetPanelWindow() {
+  if (!effectsPanelWindow || effectsPanelWindow.isDestroyed()) return;
   const area = screen.getPrimaryDisplay().workArea;
-  const width = QUICK_PANEL_WIDTH;
-  const height = QUICK_PANEL_SINGLE_HEIGHT;
-  quickPositionWindow.setAlwaysOnTop(true, 'screen-saver');
-  quickPositionWindow.setBounds({
-    x: area.x + area.width - width - 30,
-    y: area.y + 30,
-    width,
-    height
-  });
-  quickPositionWindow.webContents.reload();
+  effectsPanelWindow.setAlwaysOnTop(true, 'screen-saver');
+  effectsPanelWindow.setBounds({ x: area.x + area.width - EFFECTS_PANEL_WIDTH - 30, y: area.y + 30, width: EFFECTS_PANEL_WIDTH, height: EFFECTS_PANEL_HEIGHT });
+  effectsPanelWindow.webContents.reload();
 }
 
 async function resetSettingsToDefaults() {
   const result = await dialog.showMessageBox(settingsWindow, {
     type: 'warning',
-    title: '重設 Webcam Overlay',
-    message: '確定要重設為預設值嗎？',
-    detail: '攝影機來源、顯示狀態、畫面外觀、節慶裝飾、快速鍵及視窗位置都會恢復為預設值，並關閉記錄設定。已匯入的圖檔副本會保留。',
-    buttons: ['重設為預設值', '取消'],
+    title: t('重設 Webcam Overlay'),
+    message: t('確定要重設為預設值嗎？'),
+    detail: t('攝影機來源、顯示狀態、畫面外觀、節慶裝飾、快速鍵及視窗位置都會恢復為預設值，並關閉記錄設定。已匯入的圖檔副本會保留。'),
+    buttons: [t('重設為預設值'), t('取消')],
     defaultId: 1,
     cancelId: 1,
     noLink: true
@@ -769,7 +691,7 @@ async function resetSettingsToDefaults() {
   resizeAnimations.clear();
   registerHotkeys();
   resetOverlayBounds();
-  resetQuickPositionWindow();
+  resetPanelWindow();
   refreshOverlays();
   saveConfig();
   return { ok: true, state: currentState(), message: '所有設定已重設為預設值。' };
@@ -840,12 +762,43 @@ app.on('web-contents-created', (_event, contents) => {
   contents.on('will-navigate', (event, url) => { if (!url.startsWith('file:')) event.preventDefault(); });
 });
 
+// ---- Interface language ----
+function systemLanguage() {
+  let list = [];
+  try { list = app.getPreferredSystemLanguages?.() || []; } catch {}
+  if (!list.length) list = [app.getLocale()];
+  return I18n.detect(list);
+}
+function languageInfo() {
+  const detected = systemLanguage();
+  const setting = config?.language === 'auto' || I18n.normalize(config?.language) ? config.language : 'auto';
+  return { setting, detected, active: setting === 'auto' ? detected : setting };
+}
+function applyLanguage() {
+  const info = languageInfo();
+  I18n.setLang(info.active);
+  createApplicationMenu();
+  buildTrayMenu();
+  settingsWindow?.setTitle(t('Webcam Overlay 設定 v{0}', [app.getVersion()]));
+  for (const win of [settingsWindow, effectsPanelWindow, ...overlays]) if (win && !win.isDestroyed()) win.webContents.send('language-changed', info);
+  return info;
+}
+ipcMain.on('get-language-sync', event => { event.returnValue = languageInfo(); });
+ipcMain.handle('set-language', (event, code) => {
+  if (!isSettings(event)) return languageInfo();
+  config.language = code === 'auto' || I18n.normalize(code) ? code : 'auto';
+  diagnostic('language', languageInfo());
+  saveConfig();
+  return applyLanguage();
+});
+
 app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => permission === 'media');
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(permission === 'media'));
   config = loadConfig();
   displayMode = config.displayMode || 0;
   activeSingleSource = config.activeSingleSource || 0;
+  I18n.setLang(languageInfo().active);
   overlays = [createOverlay(0), createOverlay(1)];
   createApplicationMenu();
   createSettings();
@@ -910,7 +863,7 @@ ipcMain.handle('save-decoration', (event, data) => {
 });
 ipcMain.handle('import-decoration', async event => {
   if (event.sender !== settingsWindow?.webContents) return { ok: false, message: '請從設定視窗匯入圖檔。' };
-  const result = await dialog.showOpenDialog(settingsWindow, {title:'選擇透明 PNG／APNG 裝飾',properties:['openFile'],filters:[{name:'PNG／APNG 圖檔',extensions:['png','apng']}]});
+  const result = await dialog.showOpenDialog(settingsWindow, {title:t('選擇透明 PNG／APNG 裝飾'),properties:['openFile'],filters:[{name:t('PNG／APNG 圖檔'),extensions:['png','apng']}]});
   if (result.canceled || !result.filePaths.length) return { ok:false,cancelled:true };
   try {
     const imported = await require('./decoration-files').importAsset(result.filePaths[0],path.join(path.dirname(configPath()),'decorations'),nativeImage);
@@ -938,20 +891,11 @@ ipcMain.on('quick-position-single', (event, data) => {
   setImmediate(() => moveOverlayToGrid(activeSingleSource, String(data.position)));
 });
 ipcMain.on('arrange-overlays', (event, layout) => { if (isControlWindow(event)) arrangeOverlays(String(layout)); });
-ipcMain.on('open-quick-position', createQuickPositionWindow);
+ipcMain.on('open-quick-position', () => openQuickLayout());
 ipcMain.on('open-settings', createSettings);
-ipcMain.on('close-quick-position', hideQuickPositionWindow);
-ipcMain.on('set-quick-panel-collapsed', (_e, collapsed) => setQuickPositionCollapsed(!!collapsed));
 ipcMain.on('save-quick-panel-state', (_e, data) => {
   if (!data) return;
-  config.quickPanel = { ...defaults.quickPanel, ...config.quickPanel, mode: data.mode === 'dual' ? 'dual' : 'single', sourceIndex: Number(data.sourceIndex) === 1 ? 1 : 0 };
-  if (!config.quickPanel.collapsed) resizeQuickPositionWindow(config.quickPanel.mode === 'dual' ? QUICK_PANEL_DUAL_HEIGHT : QUICK_PANEL_SINGLE_HEIGHT);
-  scheduleSave();
-});
-ipcMain.on('set-quick-panel-top', (_e, enabled) => {
-  config.quickPanel = { ...defaults.quickPanel, ...config.quickPanel, alwaysOnTop: !!enabled };
-  quickPositionWindow?.setAlwaysOnTop(!!enabled, 'screen-saver');
-  if (enabled) raiseQuickPositionOnTop();
+  config.quickPanel = { sourceIndex: Number(data.sourceIndex) === 1 ? 1 : 0 };
   scheduleSave();
 });
 ipcMain.on('save-sources', (event, data) => {
@@ -1017,7 +961,7 @@ ipcMain.handle('get-fx-state', event => {
   if (index >= 0) return fxPayloadFor(index);
   return isControlWindow(event) ? fxState() : null;
 });
-ipcMain.on('open-effects-panel', event => { if (isControlWindow(event)) createEffectsPanelWindow(); });
+ipcMain.on('open-effects-panel', event => { if (isControlWindow(event)) openEffectsTab(); });
 ipcMain.on('close-effects-panel', event => { if (isEffectsPanel(event)) hideEffectsPanelWindow(); });
 ipcMain.on('set-effects-panel-collapsed', (event, collapsed) => { if (isEffectsPanel(event)) setEffectsPanelCollapsed(!!collapsed); });
 ipcMain.on('set-effects-panel-top', (event, enabled) => {
@@ -1031,7 +975,7 @@ ipcMain.handle('get-effects-panel-state', event => (isEffectsPanel(event) ? { ..
 ipcMain.on('save-effects-panel-state', (event, data) => {
   if (!isEffectsPanel(event) || !data) return;
   const durations = ['once', '5', '10', '30', 'forever'];
-  config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, tab: data.tab === 'ar' ? 'ar' : 'effects', fxTarget: ['1', '2', 'both'].includes(data.target) ? data.target : '1', duration: durations.includes(data.duration) ? data.duration : '5' };
+  config.effectsPanel = { ...defaults.effectsPanel, ...config.effectsPanel, tab: PANEL_TABS.includes(data.tab) ? data.tab : 'effects', fxTarget: ['1', '2', 'both'].includes(data.target) ? data.target : '1', duration: durations.includes(data.duration) ? data.duration : '5' };
   scheduleSave();
 });
 ipcMain.on('drag-start', (event, { index }) => {

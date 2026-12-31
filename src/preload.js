@@ -1,5 +1,12 @@
 const { contextBridge, ipcRenderer } = require('electron');
+// The interface language is read once, synchronously, so pages show in the right
+// language from their first paint; later changes arrive as 'language-changed'.
+let language = { setting: 'auto', active: 'zh-Hant', detected: 'zh-Hant' };
+try { language = ipcRenderer.sendSync('get-language-sync') || language; } catch {}
 contextBridge.exposeInMainWorld('desktop', {
+  language,
+  setLanguage: code => ipcRenderer.invoke('set-language', code),
+  onLanguageChanged: fn => ipcRenderer.on('language-changed', (_e, data) => fn(data)),
   reportOverlayHealth: data => ipcRenderer.send('overlay-health', data),
   reportMatting: data => ipcRenderer.send('overlay-matting', data),
   restartOverlays: () => ipcRenderer.invoke('restart-overlays'),
@@ -13,10 +20,8 @@ contextBridge.exposeInMainWorld('desktop', {
   arrangeOverlays: layout => ipcRenderer.send('arrange-overlays', layout),
   openQuickPosition: () => ipcRenderer.send('open-quick-position'),
   openSettings: () => ipcRenderer.send('open-settings'),
-  closeQuickPosition: () => ipcRenderer.send('close-quick-position'),
-  setQuickPanelCollapsed: collapsed => ipcRenderer.send('set-quick-panel-collapsed', collapsed),
   saveQuickPanelState: data => ipcRenderer.send('save-quick-panel-state', data),
-  setQuickPanelTop: enabled => ipcRenderer.send('set-quick-panel-top', enabled),
+  onPanelTab: fn => ipcRenderer.on('panel-tab', (_e, tab) => fn(tab)),
   saveSources: data => ipcRenderer.send('save-sources', data),
   saveOptions: data => ipcRenderer.send('save-options', data),
   saveDecoration: data => ipcRenderer.invoke('save-decoration', data),

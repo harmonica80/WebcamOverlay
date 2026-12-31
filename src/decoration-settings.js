@@ -29,7 +29,7 @@
       <p>內建場景預設不畫框線，可調整圖案大小（50–180%），並保留各圖案的大小差異；櫻花花瓣及雪花會向下飄，氣球與愛心向上飄。取消「播放動畫」會顯示靜態構圖。自由貼圖大小可調 10–100%，適用內建與自訂圖片；百分比是圖片畫布占視窗的比例，透明邊距也包含在內。自訂圖檔的場景內容與框線請在製圖時設定。</p><p>新年燈籠搭配獅頭、飄落紅包及煙花；中秋月兔搭配流雲、桂花與輕躍月兔；畢業星光搭配拋起的學士帽、紙飛機與彩紙。這三款以插畫呈現，場景與自由貼圖皆可使用，中央保留給老師。</p>
       <p>匯入時會保存圖檔副本至設定資料夾的 decorations 子資料夾（通常為 EXE 旁 Data\\decorations）。搬移工具時請一起保留 Data。關閉記錄或重設設定會停止下次套用，但不會刪除已匯入素材。缺少或損壞的素材可重新匯入。</p>
     </details>`;
-  const appearance = [...document.querySelectorAll('main > section')].find(s => s.querySelector('h2')?.textContent === '畫面與背景');
+  const appearance = [...document.querySelectorAll('main > section')].find(s => s.querySelector('#shape'));
   appearance.after(section);
   const $ = id => document.getElementById(id);
   let target = '0', state, timer, pending = {}, pendingTarget, queue = Promise.resolve(), importBusy = false;

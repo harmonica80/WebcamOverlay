@@ -71,3 +71,30 @@
 .soundVolume input:disabled{opacity:.45}
 .soundHint{margin:-4px 0 6px 78px}
 @media(max-width:650px){.soundHint{margin-left:0}}
+/* Header with the interface language menu */
+.appHeader{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}
+.appHeader .lead{margin-bottom:0}
+.langPicker{position:relative;flex:none}
+.langButton{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid #b9c4d4;border-radius:9px;background:#fff;color:#174ea6;font:inherit;font-size:14px;font-weight:700;white-space:nowrap;cursor:pointer}
+.langButton[aria-expanded=true]{border-color:#2463dc;box-shadow:0 0 0 3px #2463dc33}
+.langLabel{color:#52657e;font-weight:600}
+.langChevron{width:7px;height:7px;margin:0 2px 3px 2px;border-right:2px solid #26364a;border-bottom:2px solid #26364a;transform:rotate(45deg)}
+.langMenu{position:absolute;z-index:50;top:calc(100% + 6px);right:0;width:330px;padding:8px;border:1px solid #b9cbea;border-radius:12px;background:#fff;box-shadow:0 14px 36px #10233f33}
+.langOption{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#182033;font:inherit;text-align:left;cursor:pointer}
+.langOption:hover,.langOption:focus-visible{outline:0;background:#e7f0ff}
+.langOption[aria-selected=true]{background:#eaf1fd}
+.langOption .langCheck{flex:none;color:#2463dc;visibility:hidden}
+.langOption[aria-selected=true] .langCheck{visibility:visible}
+.langNative{font-size:15px;font-weight:700}
+.langNative:lang(en){font-family:"Segoe UI",Arial,sans-serif}
+.langNative:lang(zh-Hans){font-family:"Microsoft YaHei","PingFang SC",sans-serif}
+.langNative:lang(zh-Hant){font-family:"Microsoft JhengHei","PingFang TC",sans-serif}
+.langNative:lang(ja){font-family:"Yu Gothic UI","Meiryo","Hiragino Sans",sans-serif}
+.langNative:lang(ko){font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+.langOption small{margin-left:auto;color:#5d6b80;font-size:12.5px}
+.langAutoText{display:flex;flex-direction:column;gap:3px}
+.langAutoText b{font-size:15px;color:#174ea6}
+.langAutoText small{margin:0;color:#52657e;font-size:12.5px}
+.langSep{height:1px;margin:8px 6px;background:#e6ebf2}
+.langHint{margin:8px 6px 4px;padding-top:8px;border-top:1px solid #e6ebf2;color:#5d6b80;font-size:12.5px;line-height:1.5}
+@media (max-width:620px){.appHeader{flex-wrap:wrap}}

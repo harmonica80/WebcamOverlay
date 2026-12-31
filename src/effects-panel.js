@@ -1,5 +1,6 @@
-// The "effects & AR" panel. Clicking a tile starts that effect or object at once on the
-// chosen camera; clicking it again stops it. Main keeps what is running and sends it back.
+// The quick-controls panel: one small window with three tabs (quick layout, effects, AR).
+// Clicking an effect or AR tile starts it at once on the chosen camera; clicking it again
+// stops it. Main keeps what is running and sends it back.
 const customSelectControls=[];
 
 function enhanceSelect(select){
@@ -100,6 +101,7 @@ const C=window.FxCatalog;
 const target=$('fxTarget'),duration=$('fxDuration');
 const targetControl=enhanceSelect(target),durationControl=enhanceSelect(duration);
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.customSelect'))customSelectControls.forEach(control=>control.close());});
+let collapsed=false;
 const ui={tab:'effects',cat:'all',area:'head'};
 let fx={active:[],params:null},receivedAt=Date.now(),noticeTimer=0,notice='';
 const seconds=()=>ui.tab==='ar'&&duration.value==='once'?5:({once:-1,'5':5,'10':10,'30':30,forever:0}[duration.value]??5);
@@ -133,14 +135,16 @@ function renderGrid(){
 }
 function paintActive(){
   const kind=ui.tab;
+  document.querySelectorAll('.fxTabs button').forEach(tab=>{
+    const badge=tab.querySelector('.fxBadge');if(!badge)return;
+    const n=fx.active.filter(e=>e.kind===tab.dataset.tab).length;
+    badge.hidden=!n;badge.textContent=String(n);
+  });
+  if(kind==='layout')return;
   document.querySelectorAll('.fxTile').forEach(tile=>{
     const entry=activeOf(kind,tile.dataset.id),left=tile.querySelector('.left');
     tile.setAttribute('aria-pressed',String(!!entry));
     left.hidden=!entry;if(entry)left.textContent=leftLabel(entry);
-  });
-  document.querySelectorAll('.fxTabs button').forEach(tab=>{
-    const n=fx.active.filter(e=>e.kind===tab.dataset.tab).length,badge=tab.querySelector('.fxBadge');
-    badge.hidden=!n;badge.textContent=String(n);
   });
   const status=$('fxStatus');
   if(notice){status.textContent=notice;status.classList.add('warn');return;}
@@ -152,23 +156,49 @@ function paintActive(){
 function paintTab(){
   customSelectControls.forEach(control=>control.close());
   document.querySelectorAll('.fxTabs button').forEach(tab=>tab.setAttribute('aria-selected',String(tab.dataset.tab===ui.tab)));
+  const layout=ui.tab==='layout';
+  $('layoutPane').hidden=!layout;$('fxPane').hidden=layout;
+  if(layout){paintActive();return;}
   duration.options[0].textContent=ui.tab==='ar'?'試戴 5 秒':'播放一次';
   durationControl.menu?.querySelector('[data-value=once]')?.replaceChildren(duration.options[0].textContent);
   durationControl.sync();
   $('durationTitle').textContent=ui.tab==='effects'?'播放時間':'配戴時間';
   renderCats();renderGrid();
 }
-document.querySelectorAll('.fxTabs button').forEach(tab=>tab.onclick=()=>{ui.tab=tab.dataset.tab;paintTab();save();});
+function showTab(tab){
+  ui.tab=['layout','effects','ar'].includes(tab)?tab:'effects';
+  paintTab();
+  if(collapsed){paintCollapsed(false);window.desktop.setEffectsPanelCollapsed(false);}
+}
+document.querySelectorAll('.fxTabs button').forEach(tab=>tab.onclick=()=>{showTab(tab.dataset.tab);save();});
+window.desktop.onPanelTab?.(tab=>showTab(tab));
+
+// Quick layout tab: one camera on the nine-grid, or both cameras in a preset layout.
+let layoutSource=0;
+const paintLayoutSource=()=>document.querySelectorAll('.segmented [data-source]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.source)===layoutSource)));
+document.querySelectorAll('.segmented [data-source]').forEach(b=>b.onclick=()=>{
+  layoutSource=Number(b.dataset.source)===1?1:0;paintLayoutSource();
+  window.desktop.saveQuickPanelState({mode:'single',sourceIndex:layoutSource});
+});
+const layoutStatus=text=>{const el=$('layoutStatus');el.textContent=text;clearTimeout(layoutStatus.timer);layoutStatus.timer=setTimeout(()=>{el.textContent='';},4000);};
+document.querySelectorAll('#layoutPane [data-position]').forEach(button=>button.onclick=()=>{
+  window.desktop.quickPositionSingle({sourceIndex:layoutSource,position:button.dataset.position});
+  layoutStatus(`已將攝影機 ${layoutSource+1} 移到${button.title}。`);
+});
+document.querySelectorAll('#layoutPane [data-layout]').forEach(button=>button.onclick=()=>{
+  window.desktop.arrangeOverlays(button.dataset.layout);
+  layoutStatus(`已套用「${button.querySelector('.layoutName').textContent.trim()}」排列並顯示兩個攝影機。`);
+});
+window.desktop.getState?.().then(state=>{layoutSource=state?.quickPanel?.sourceIndex===1?1:0;paintLayoutSource();});
 target.onchange=save;duration.onchange=save;
 $('fxStopAll').onclick=()=>window.desktop.stopFx(ui.tab);
 $('alwaysOnTop').onchange=()=>window.desktop.setEffectsPanelTop($('alwaysOnTop').checked);
 $('openSettings').onclick=()=>window.desktop.openSettings();
 $('closeWindow').onclick=()=>window.desktop.closeEffectsPanel();
-let collapsed=false;
 function paintCollapsed(next){
   customSelectControls.forEach(control=>control.close());
   collapsed=!!next;document.body.classList.toggle('collapsed',collapsed);
-  const t=$('toggleCollapse');t.textContent=collapsed?'▾':'−';t.title=collapsed?'展開':'折疊';t.setAttribute('aria-label',t.title);
+  const t=$('toggleCollapse');t.textContent=collapsed?'+':'−';t.title=collapsed?'展開':'折疊';t.setAttribute('aria-label',t.title);
 }
 $('toggleCollapse').onclick=()=>{paintCollapsed(!collapsed);window.desktop.setEffectsPanelCollapsed(collapsed);};
 
@@ -196,7 +226,7 @@ function takeState(state){
 window.desktop.onFxState(takeState);
 window.desktop.getEffectsPanelState().then(saved=>{
   if(saved){
-    ui.tab=saved.tab==='ar'?'ar':'effects';
+    ui.tab=['layout','effects','ar'].includes(saved.tab)?saved.tab:'effects';
     target.value=['1','2','both'].includes(saved.fxTarget)?saved.fxTarget:'1';
     duration.value=['once','5','10','30','forever'].includes(saved.duration)?saved.duration:'5';
     $('alwaysOnTop').checked=saved.alwaysOnTop!==false;
