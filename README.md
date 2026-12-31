@@ -1,18 +1,22 @@
 # WebcamOverlay 雙攝影機浮動顯示工具
 
-## v0.3.8 下載
+## v0.3.9 下載
 
-[Windows 免安裝版](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.8/WebcamOverlay-Portable-0.3.8.exe) · [Mac Apple Silicon](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.8/WebcamOverlay-mac-arm64-0.3.8.zip) · [Mac Intel](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.8/WebcamOverlay-mac-x64-0.3.8.zip) · [版本說明與 SHA-256](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.8)
+[Windows 免安裝版](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.9/WebcamOverlay-Portable-0.3.9.exe) · [Mac Apple Silicon](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.9/WebcamOverlay-mac-arm64-0.3.9.zip) · [Mac Intel](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.9/WebcamOverlay-mac-x64-0.3.9.zip) · [版本說明與 SHA-256](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.9)
 
-- Windows 64 位元請下載 WebcamOverlay-Portable-0.3.8.exe。關閉舊版後把 EXE 放進原資料夾，保留旁邊的 Data。
+- Windows 64 位元請下載 WebcamOverlay-Portable-0.3.9.exe。關閉舊版後把 EXE 放進原資料夾，保留旁邊的 Data。
 - Mac 請從「關於這台 Mac」查看晶片。Apple Silicon 選 arm64，Intel 選 x64。解壓縮後將 WebcamOverlay 拖進「應用程式」。首次使用請允許攝影機權限。可從選單列圖示開啟設定，偏好設定存在使用者的「應用程式支援」資料夾。
 - Windows 未做發行者簽章。Mac 僅使用本機簽章，未經 Apple 開發者簽章與公證，系統可能阻擋開啟。請先比對 SHA256SUMS.txt 並確認來源。Mac 實體雙鏡頭、全螢幕置頂和長時間使用仍待實機驗證。
+
+## 多國語系與快速控制小視窗（v0.3.9）
+
+- **五種介面語言**：English、繁體中文、简体中文、日本語、한국어。預設依照系統語言自動選擇，也可從設定視窗右上角的「語言」選單切換，所有視窗立即更新。
+- **「快速控制」小視窗**：快速排列、特效、AR 合併在同一個置頂小視窗，用三個頁籤切換；快速鍵 Ctrl + Alt + E。
 
 ## 攝影機特效與 AR
 
 - **攝影機特效（34 種）**：綜藝效果、動畫、畫面濾鏡、天氣氛圍四類，點一下立即播放、再點一下停止，可同時播放多個。
 - **AR 效果（44 種）**：偵測臉部後在頭部、臉部、身體戴上物件，另有大頭公仔等綜藝效果，物件會跟著臉移動。
-- **「特效與 AR」小視窗**：置頂的小視窗，用頁籤切換特效與 AR；快速鍵 Ctrl + Alt + E。
 - 特效、AR、畫面與背景、節慶裝飾預設只套用到攝影機 1；按鈕滑過樣式更清楚。
 
 ## v0.3.2 去背模型全面更新
@@ -58,9 +62,8 @@
 
 ### 快速排列
 
-- 可折疊為僅顯示標題列，並能保持置頂。
-- 單一攝影機提供九宮格位置，雙攝影機提供六種快速排列。
-- 排列模式與攝影機選單採用視窗內選項，避免置頂狀態下選項自動關閉。
+- 位於「快速控制」小視窗的「快速排列」頁籤，可折疊為只顯示頁籤，並能保持置頂。
+- 同一頁同時提供單一攝影機九宮格位置與六種雙攝影機排列。
 
 ### 背景處理
 
