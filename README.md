@@ -8,6 +8,16 @@
 - Mac 請從「關於這台 Mac」查看晶片。Apple Silicon 選 arm64，Intel 選 x64。解壓縮後將 WebcamOverlay 拖進「應用程式」。首次使用請允許攝影機權限。可從選單列圖示開啟設定，偏好設定存在使用者的「應用程式支援」資料夾。
 - Windows 未做發行者簽章。Mac 僅使用本機簽章，未經 Apple 開發者簽章與公證，系統可能阻擋開啟。請先比對 SHA256SUMS.txt 並確認來源。Mac 實體雙鏡頭、全螢幕置頂和長時間使用仍待實機驗證。
 
+## 瀏覽器擴充版（Chrome／Firefox）
+
+不想安裝程式，也可以使用瀏覽器擴充版，在網頁上浮動顯示一至兩個攝影機，同樣有 34 種綜藝特效、44 種 AR 物件、AI 去背與節慶裝飾，適合線上教學、網頁簡報與錄影。
+
+- [Chrome 線上應用程式商店](https://chromewebstore.google.com/detail/webcam-overlay-%E9%9B%99%E6%94%9D%E5%BD%B1%E6%A9%9F%E6%B5%AE%E5%8B%95%E9%A1%AF%E7%A4%BA/jmjobaljipencgdkdhdbcechfokgacnn?hl=zh-TW)：Chrome 116 以上，Microsoft Edge 等 Chromium 瀏覽器也可安裝。
+- [Firefox 附加元件](https://addons.mozilla.org/zh-TW/firefox/addon/webcam-overlay-%E9%9B%99%E6%94%9D%E5%BD%B1%E6%A9%9F%E6%B5%AE%E5%8B%95%E9%A1%AF%E7%A4%BA/)：Firefox 121 以上。
+- 安裝後點工具列的擴充功能圖示，按「啟用並開啟完整設定」並允許攝影機權限，就能在目前的網頁上顯示攝影機。彈出視窗可快速切換顯示一個／兩個／隱藏、攝影機來源、外形、背景處理與節慶裝飾。
+- 快速鍵：Chrome 為 Alt + Shift + E（特效與 AR 小視窗）、Alt + Shift + V（切換顯示）、Alt + Shift + S（交換來源）；Firefox 為 Ctrl + Alt + E／W／S。
+- 擴充版只在瀏覽器分頁內顯示；要讓攝影機浮在所有程式之上（例如 PowerPoint 全螢幕簡報），請使用上方的 Windows／Mac 桌面版。
+
 ## 多國語系與快速控制小視窗（v0.3.9）
 
 - **五種介面語言**：English、繁體中文、简体中文、日本語、한국어。預設依照系統語言自動選擇，也可從設定視窗右上角的「語言」選單切換，所有視窗立即更新。
