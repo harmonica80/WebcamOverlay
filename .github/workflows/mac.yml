@@ -69,12 +69,17 @@ jobs:
           set -eu
           version=$(node -p 'require("./package.json").version')
           tag="v$version"
-          for i in $(seq 1 30); do gh release view "$tag" >/dev/null 2>&1 && break; sleep 20; done
-          gh release view "$tag" >/dev/null
+          exe="WebcamOverlay-Portable-$version.exe"
+          # Wait until release.yml has created the release and finished uploading the EXE.
+          for i in $(seq 1 45); do
+            gh release view "$tag" --json assets -q '.assets[].name' 2>/dev/null | grep -qx "$exe" && break
+            sleep 20
+          done
+          gh release view "$tag" --json assets -q '.assets[].name' | grep -qx "$exe"
           ls -l mac
           gh release upload "$tag" mac/WebcamOverlay-mac-*.zip --clobber
           mkdir -p sums
-          gh release download "$tag" --pattern "WebcamOverlay-Portable-$version.exe" --dir sums
+          gh release download "$tag" --pattern "$exe" --dir sums
           cp mac/WebcamOverlay-mac-*.zip sums/
           (cd sums && sha256sum WebcamOverlay-* > ../SHA256SUMS.txt)
           cat SHA256SUMS.txt
