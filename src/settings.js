@@ -165,13 +165,20 @@ async function detect() {
 }
 function paintMode(mode){document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',Number(b.dataset.mode)===mode));}
 document.getElementById('detect').onclick=async()=>{await detect();selects.forEach((select,i)=>detectResolutions(i,select.value,state?.sourceResolutions?.[i]||'auto'));};
-selects.forEach((select,index)=>select.addEventListener('change',()=>detectResolutions(index,select.value,'auto')));
-document.getElementById('save').onclick=()=>{
+// Choosing a camera or a resolution applies it at once (no separate apply button).
+function applySources(){
   const sources=selects.map(s=>s.value), sourceNames=selects.map((s,i)=>s.selectedOptions[0]?.textContent||`攝影機 ${i+1}`);
-  if(sources[0]&&sources[0]===sources[1]){status.textContent='來源 1 與來源 2 請選擇不同的攝影機。';return;}
+  if(sources[0]&&sources[0]===sources[1]){status.textContent='來源 1 與來源 2 請選擇不同的攝影機。';return false;}
   const resolutions=resolutionSelects.map((s,i)=>sources[i]?s.value:'auto');
   window.desktop.saveSources({sources,sourceNames,resolutions}); status.textContent='來源與解析度設定已套用。';
-};
+  return true;
+}
+selects.forEach((select,index)=>select.addEventListener('change',()=>{
+  resolutionSelects[index].value='auto';
+  applySources();
+  detectResolutions(index,select.value,'auto');
+}));
+resolutionSelects.forEach(select=>select.addEventListener('change',applySources));
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>window.desktop.setMode(Number(b.dataset.mode)));
 window.desktop.onStateChanged(s=>{state=s;paintRememberSettings(s);paintMode(s.displayMode);});
 const imageDefaults={brightness:100,contrast:100,saturation:100,hue:0};

@@ -3,3 +3,10 @@
 #decorationError{position:absolute;bottom:5px;left:5px;right:5px;background:#222d;color:white;font:12px "Microsoft JhengHei",sans-serif;padding:5px;z-index:3;pointer-events:none}
 #decorationError[hidden]{display:none}
 .fxLayer{object-fit:fill}
+
+/* Close button, shown while the pointer is over the camera window */
+#closeOverlay{position:absolute;top:10px;right:10px;z-index:6;display:grid;place-items:center;width:30px;height:30px;padding:0;border:2px solid #fff;border-radius:50%;background:#000000b3;color:#fff;cursor:pointer;opacity:0;transform:scale(.85);transition:opacity .15s,transform .15s,background-color .15s;box-shadow:0 2px 6px #0007}
+html:hover #closeOverlay,#closeOverlay:focus-visible{opacity:1;transform:scale(1)}
+#closeOverlay:hover{background:#d93025}
+#closeOverlay:focus-visible{outline:3px solid #8ab4ff;outline-offset:2px}
+#shell[data-shape=circle] #closeOverlay{top:calc(14.6% - 12px);right:calc(14.6% - 12px)}
