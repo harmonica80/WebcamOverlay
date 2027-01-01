@@ -1,10 +1,10 @@
 # WebcamOverlay 雙攝影機浮動顯示工具
 
-## v0.3.9 下載
+## v0.3.10 下載
 
-[Windows 免安裝版](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.9/WebcamOverlay-Portable-0.3.9.exe) · [Mac Apple Silicon](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.9/WebcamOverlay-mac-arm64-0.3.9.zip) · [Mac Intel](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.9/WebcamOverlay-mac-x64-0.3.9.zip) · [版本說明與 SHA-256](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.9)
+[Windows 免安裝版](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.10/WebcamOverlay-Portable-0.3.10.exe) · [Mac Apple Silicon](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.10/WebcamOverlay-mac-arm64-0.3.10.zip) · [Mac Intel](https://github.com/harmonica80/WebcamOverlay/releases/download/v0.3.10/WebcamOverlay-mac-x64-0.3.10.zip) · [版本說明與 SHA-256](https://github.com/harmonica80/WebcamOverlay/releases/tag/v0.3.10)
 
-- Windows 64 位元請下載 WebcamOverlay-Portable-0.3.9.exe。關閉舊版後把 EXE 放進原資料夾，保留旁邊的 Data。
+- Windows 64 位元請下載 WebcamOverlay-Portable-0.3.10.exe。關閉舊版後把 EXE 放進原資料夾，保留旁邊的 Data。
 - Mac 請從「關於這台 Mac」查看晶片。Apple Silicon 選 arm64，Intel 選 x64。解壓縮後將 WebcamOverlay 拖進「應用程式」。首次使用請允許攝影機權限。可從選單列圖示開啟設定，偏好設定存在使用者的「應用程式支援」資料夾。
 - Windows 未做發行者簽章。Mac 僅使用本機簽章，未經 Apple 開發者簽章與公證，系統可能阻擋開啟。請先比對 SHA256SUMS.txt 並確認來源。Mac 實體雙鏡頭、全螢幕置頂和長時間使用仍待實機驗證。
 

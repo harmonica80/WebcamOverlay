@@ -3,6 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const I18n = require('./i18n.js');
 const t = (text, params) => I18n.t(text, params);
+// Where the settings window's "download new version" button takes the user.
+const UPDATE_PAGE_URL = 'https://github.com/harmonica80/WebcamOverlay/blob/main/README.md';
 // Chromium currently ignores WebGPU powerPreference on Windows.
 app.commandLine.appendSwitch('force_high_performance_gpu');
 // Effect sounds start from the camera windows without a click in them.
@@ -316,9 +318,9 @@ async function checkForUpdates() {
       latestVersion,
       updateAvailable: comparison > 0,
       versionRelation: comparison > 0 ? 'remote-newer' : comparison < 0 ? 'local-newer' : 'same',
-      downloadUrl: process.platform === 'darwin'
-        ? `https://github.com/harmonica80/WebcamOverlay/releases/download/v${latestVersion}/WebcamOverlay-mac-${process.arch}-${latestVersion}.zip`
-        : `https://github.com/harmonica80/WebcamOverlay/releases/download/v${latestVersion}/WebcamOverlay-Portable-${latestVersion}.exe`
+      // The README lists every download (Windows, both Macs, browser extensions) with
+      // instructions; opening a direct .exe/.zip link often looked like nothing happened.
+      downloadUrl: UPDATE_PAGE_URL
     };
   } catch {
     return { ok: false, currentVersion, message: '目前無法連線至 GitHub 檢查新版本。' };
