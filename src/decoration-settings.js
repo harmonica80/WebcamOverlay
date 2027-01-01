@@ -4,6 +4,7 @@
   section.className = 'decoration-settings';
   section.innerHTML = `
     <h2>節慶與活動裝飾</h2>
+    <div class="actions quickWindowAction"><button type="button" class="primary" id="openDecorationPanel">開啟「節慶活動」小視窗</button></div>
     <div class="modes"><button type="button" data-deco-target="all">同步調整</button><button type="button" data-deco-target="0" class="active">攝影機 1</button><button type="button" data-deco-target="1">攝影機 2</button></div>
     <p id="decoScope" class="hint">以下裝飾只套用到攝影機 1。</p>
     <div class="deco-toolbar"><label><input id="decoEnabled" type="checkbox">開啟裝飾</label><label><input id="decoAnimated" type="checkbox" checked>播放動畫</label><button type="button" id="decoImport">匯入 PNG／APNG</button><button type="button" id="decoHelpButton">自製圖檔規格與教學</button></div>
@@ -32,6 +33,7 @@
   const appearance = [...document.querySelectorAll('main > section')].find(s => s.querySelector('#shape'));
   appearance.after(section);
   const $ = id => document.getElementById(id);
+  $('openDecorationPanel').onclick = () => window.desktop.openDecorationPanel();
   let target = '0', state, timer, pending = {}, pendingTarget, queue = Promise.resolve(), importBusy = false;
   const renderer = D.createRenderer($('decoPreviewLayer'), id => window.desktop.loadDecoration(id), error => { if(error) $('decoMessage').textContent=error; });
   D.presets.forEach(p => {

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width">
+  <link rel="stylesheet" href="quick-position.css">
+  <link rel="stylesheet" href="effects-panel.css">
+  <link rel="stylesheet" href="decoration.css">
+  <link rel="stylesheet" href="decoration-panel.css">
+  <link rel="stylesheet" href="hover.css">
+  <title>節慶活動</title>
+  <script src="i18n-strings.js"></script>
+  <script src="i18n.js"></script>
+</head>
+<body>
+  <header class="titlebar">
+    <strong>節慶活動</strong>
+    <div class="titlebarActions">
+      <button id="toggleCollapse" type="button" aria-label="折疊" title="折疊">−</button>
+      <button id="closeWindow" type="button" aria-label="關閉" title="關閉">×</button>
+    </div>
+  </header>
+  <main>
+    <div class="segmented three" role="group" aria-label="調整範圍">
+      <button type="button" data-deco-target="0" aria-pressed="true">攝影機 1</button>
+      <button type="button" data-deco-target="1" aria-pressed="false">攝影機 2</button>
+      <button type="button" data-deco-target="all" aria-pressed="false">同步調整</button>
+    </div>
+    <div class="decoToggles">
+      <label><input id="decoEnabled" type="checkbox"> 開啟裝飾</label>
+      <label><input id="decoAnimated" type="checkbox" checked> 播放動畫</label>
+    </div>
+    <div class="segmented" role="group" aria-label="裝飾模式">
+      <button type="button" data-deco-mode="frame" aria-pressed="true">全畫面場景</button>
+      <button type="button" data-deco-mode="sticker" aria-pressed="false">自由貼圖</button>
+    </div>
+    <div class="decoGridBox"><div id="decoPresets" class="decoPresets" aria-label="10 款內建主題"></div></div>
+    <div class="decoSlider"><span>不透明度</span><input id="decoOpacity" type="range" min="10" max="100" value="100" aria-label="不透明度"><output id="decoOpacityOut">100%</output></div>
+    <div id="decoSceneControls" class="decoModeControls">
+      <div class="decoSlider"><span>場景圖案大小</span><input id="decoSceneScale" type="range" min="50" max="180" value="100" aria-label="場景圖案大小"><output id="decoSceneScaleOut">100%</output></div>
+      <label class="decoCheck"><input id="decoShowBorder" type="checkbox"> 加上細框線</label>
+    </div>
+    <div id="decoStickerControls" class="decoModeControls stickerControls" hidden>
+      <div class="decoPositions" role="group" aria-label="貼圖位置">
+        <button type="button" data-deco-position="0-0" title="左上" aria-label="左上"></button><button type="button" data-deco-position="0-1" title="上方置中" aria-label="上方置中"></button><button type="button" data-deco-position="0-2" title="右上" aria-label="右上"></button>
+        <button type="button" data-deco-position="1-0" title="左側置中" aria-label="左側置中"></button><button type="button" data-deco-position="1-1" title="中央" aria-label="中央"></button><button type="button" data-deco-position="1-2" title="右側置中" aria-label="右側置中"></button>
+        <button type="button" data-deco-position="2-0" title="左下" aria-label="左下"></button><button type="button" data-deco-position="2-1" title="下方置中" aria-label="下方置中"></button><button type="button" data-deco-position="2-2" title="右下" aria-label="右下"></button>
+      </div>
+      <div class="decoSlider stacked"><span>貼圖大小</span><input id="decoSize" type="range" min="10" max="100" value="30" aria-label="貼圖大小"><output id="decoSizeOut">30%</output></div>
+    </div>
+    <div class="decoImportRow">
+      <button type="button" id="decoImport">匯入 PNG／APNG</button>
+      <span id="decoFile" class="decoFile"></span>
+    </div>
+    <p id="decoMessage" class="decoMessage" role="status" aria-live="polite"></p>
+    <footer>
+      <label class="topToggle"><input id="alwaysOnTop" type="checkbox" checked> 保持置頂</label>
+      <button id="openSettings" type="button">完整設定</button>
+    </footer>
+  </main>
+  <script src="decoration-scenes.js"></script>
+  <script src="decoration.js"></script>
+  <script src="decoration-panel.js"></script>
+</body>
+</html>

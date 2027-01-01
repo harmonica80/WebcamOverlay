@@ -150,6 +150,7 @@ function applyOptions(next) {
   frame.style.borderColor=a.borderColor||'#fff'; frame.style.borderWidth=`${a.borderWidth||0}px`;
   frame.style.borderRadius=a.shape==='circle'?'50%':a.shape==='rounded'?`${a.radius||20}px`:'0';
   frame.style.clipPath=a.shape==='circle'?'circle(50% at 50% 50%)':'none';
+  if(shell&&shell.dataset)shell.dataset.shape=a.shape||'rect';
   shell.style.filter=a.shadow?'drop-shadow(0 5px 7px #0006)':'none';
   shell.style.inset=a.shadow?'14px':'2px';
   frame.style.background=['remove','virtual'].includes(v.background)?'transparent':'#111';
@@ -291,6 +292,13 @@ window.desktop.getState().then(state => {
   decorationRenderer?.update(options.decoration, options.appearance?.shape, overlayVisible);
   if(overlayVisible){useSource(selectedSource);window.desktop.getFxState?.().then(applyFx);}
 });
+// The close button hides this camera window; it must not start a drag or a click-to-swap.
+const closeButton = document.getElementById('closeOverlay');
+if (closeButton && typeof closeButton.addEventListener === 'function') {
+  ['mousedown', 'mouseup', 'wheel'].forEach(type => closeButton.addEventListener(type, e => e.stopPropagation()));
+  closeButton.addEventListener('click', e => { e.stopPropagation(); down = null; dragged = false; window.desktop.closeOverlay(index); });
+}
+addEventListener('contextmenu', e => { e.preventDefault(); down = null; window.desktop.overlayContextMenu?.(index); });
 addEventListener('wheel', e => { e.preventDefault(); window.desktop.resizeOverlay({ index, delta: e.deltaY }); }, { passive: false });
 addEventListener('mousedown', e => {
   if (e.button !== 0) return;

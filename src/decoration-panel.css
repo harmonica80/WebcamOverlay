@@ -1,0 +1,33 @@
+/* "Holiday & event decorations" small window. Base window styles come from
+   quick-position.css and effects-panel.css. */
+main{display:flex;flex-direction:column;gap:8px}
+.segmented{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:8px;background:#dfe5ee}
+.segmented.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.segmented button{min-width:0;height:30px;padding:0 4px;border:0;border-radius:6px;background:transparent;color:#44546b;font:inherit;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.segmented button[aria-pressed=true]{background:#fff;color:#174ea6;box-shadow:0 1px 3px #20304a26}
+.decoToggles{flex:none;display:flex;gap:14px;font-size:13px;font-weight:700;color:#334155}
+.decoToggles label,.decoCheck{display:flex;align-items:center;gap:5px;white-space:nowrap;cursor:pointer}
+.decoCheck{font-size:12.5px;font-weight:700;color:#334155}
+.decoGridBox{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:6px;border:1px solid #cbd5e1;border-radius:10px;background:#f5f8fc}
+.decoPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.decoPresets .deco-preset{display:flex;flex-direction:column;align-items:center;gap:3px;margin:0;padding:5px 3px 6px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;color:#182033;font:inherit;font-size:11.5px;font-weight:700;line-height:1.2;cursor:pointer}
+.decoPresets .deco-preset>svg{width:100%;height:46px}
+.decoPresets .deco-preset span{max-width:100%;text-align:center;overflow-wrap:anywhere}
+.decoPresets .deco-preset[aria-pressed=true]{border:2px solid #2463dc;background:#eaf1fd;padding:4px 2px 5px}
+.decoPresets .deco-preset.custom>svg{color:#52657e}
+.decoSlider{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) 40px;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#334155}
+.decoSlider span{white-space:nowrap}
+.decoSlider output{text-align:right;color:#182033}
+.decoModeControls{flex:none;display:flex;flex-direction:column;gap:6px}
+.decoModeControls[hidden]{display:none}
+.stickerControls{flex-direction:row;align-items:center;gap:10px}
+.stickerControls .decoSlider.stacked{flex:1;grid-template-columns:minmax(0,1fr) 40px;grid-template-areas:"label label" "range out";row-gap:2px}
+.stickerControls .decoSlider.stacked span{grid-area:label}
+.decoPositions{flex:none;display:grid;grid-template-columns:repeat(3,22px);gap:3px;padding:4px;border:1px solid #cbd5e1;border-radius:8px;background:#f5f8fc}
+.decoPositions button{width:22px;height:16px;padding:0;border:1px solid #b9c4d4;border-radius:4px;background:#fff;cursor:pointer}
+.decoPositions button[aria-pressed=true]{border-color:#2463dc;background:#2463dc}
+.decoImportRow{flex:none;display:flex;align-items:center;gap:8px;min-width:0}
+.decoImportRow button{flex:none;height:30px;padding:0 10px;border:1px solid #b9c4d4;border-radius:7px;background:#fff;color:#174ea6;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.decoFile{min-width:0;font-size:11.5px;color:#52657e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.decoMessage{flex:none;margin:0;min-height:15px;font-size:11.5px;font-weight:700;color:#b3261e}
+.collapsed main{display:none}

@@ -60,7 +60,7 @@ test('reject invalid, truncated, oversized and excessive-animation inputs',()=>{
 test('save-decoration updates only its target and never overwrites camera settings',()=>{
   const source=fs.readFileSync(path.join(__dirname,'../src/main.js'),'utf8'),handlers={};let saves=0;
   const sender={},config={decorations:[{preset:'moon',size:40},{preset:'teacher',size:30}],sourceOptions:[{video:{brightness:80}},{video:{brightness:120}}]};
-  const c={ipcMain:{handle:(name,fn)=>handlers[name]=fn},settingsWindow:{webContents:sender},config,require:()=>D,saveConfig:()=>saves++,overlays:[],sendToOverlays(){},currentState:()=>config};sender.send=()=>{};vm.createContext(c);
+  const c={ipcMain:{handle:(name,fn)=>handlers[name]=fn},settingsWindow:{webContents:sender},config,require:()=>D,saveConfig:()=>saves++,overlays:[],sendToOverlays(){},sendStateToControls(){},currentState:()=>config,isSettings:event=>event.sender===sender,isDecorationPanel:()=>false};sender.send=()=>{};vm.createContext(c);
   vm.runInContext(source.slice(source.indexOf("ipcMain.handle('save-decoration'"),source.indexOf("ipcMain.handle('import-decoration'")),c);
   assert.equal(handlers['save-decoration']({sender:{}},{target:'all',patch:{enabled:true}}).ok,false);
   handlers['save-decoration']({sender},{target:'0',patch:{enabled:true}});

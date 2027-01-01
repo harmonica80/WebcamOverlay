@@ -150,3 +150,14 @@ npm.cmd run build:portable
 
 - 刪除 `quick-position.html`、`quick-position.js`；`effects-panel.*` 增加「快速排列」頁籤（`#layoutPane`）。`quick-position.css` 仍是小視窗的基本樣式，保留。
 - `main.js`：`createEffectsPanelWindow(tab)` 可指定頁籤（已開啟時送 `panel-tab`）；`openQuickLayout()`、`openEffectsTab()`；折疊高度 100（保留頁籤列）。原本快速排列視窗的置頂、設定視窗最小化後恢復等行為改由這個視窗負責。`config.quickPanel` 只剩 `sourceIndex`。
+
+
+## 九、v0.3.10／v0.3.11（2027-01-01）
+
+- v0.3.10：「下載新版本」按鈕改為開啟 README（`UPDATE_PAGE_URL`，main.js 開頭）。
+- v0.3.11：
+  - 選攝影機或解析度即自動套用（`settings.js` 的 `applySources()`，已移除 `#save`）。
+  - 攝影機畫面關閉按鈕 `#closeOverlay`（滑鼠移入才顯示）；主程序 `closeOverlayWindow(index)`：顯示 1 個 → 隱藏；顯示 2 個 → 改顯示另一個並留在原位置。
+  - 「節慶活動」小視窗：`decoration-panel.html/.css/.js`；主程序 `createDecorationPanelWindow()`、`config.decorationPanel`；`save-decoration`／`import-decoration`／`load-decoration` 允許這個視窗呼叫；`sendStateToControls()` 把狀態同時送給設定視窗與這個小視窗。
+  - 攝影機畫面右鍵選單：overlay 的 `contextmenu` → IPC `overlay-context-menu` → 主程序 `Menu.popup`。
+- Mac 版：把 main 的發佈 commit 推到 `release/desktop-<版本>` 分支，`mac.yml` 會建置並自動上傳到同版本 Release（會等 Windows EXE 上傳完才更新 SHA256SUMS.txt）。
